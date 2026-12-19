@@ -462,3 +462,16 @@ section{position:relative;z-index:2;padding:clamp(96px,14vh,180px) var(--pad)}
 .theme-btn .i-sun .ic{transform:translateY(130%) rotate(-90deg);opacity:0}
 [data-yt="light"] .theme-btn .i-sun .ic{transform:none;opacity:1}
 [data-yt="light"] .theme-btn .i-moon .ic{transform:translateY(-130%) rotate(90deg);opacity:0}
+
+/* v5.1: automation cards — visual sits in its own row, never over the title */
+.panel{height:min(58vh,480px);padding:28px}
+.panel .viz{position:relative;top:auto;left:auto;right:auto;height:88px;margin:16px 0 0;flex:none;overflow:hidden}
+.panel h3{margin-top:auto;padding-top:16px;font-size:clamp(24px,2.2vw,34px)}
+.panel p{margin-top:10px}
+.panel .ex{margin-top:10px}
+.vz-b{gap:6px}.vz-b i{height:18px}
+.vz-r{gap:6px}.vz-r i{height:14px}
+.vz-s{width:72px;height:88px;padding:12px 10px;gap:7px}
+.vz-t{margin-top:20px;padding:10px 16px}
+.vz-n i{width:10px;height:10px}
+@media (max-width:760px){.panel{height:auto;min-height:0}.panel h3{margin-top:24px}}
