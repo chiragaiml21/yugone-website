@@ -232,6 +232,7 @@ function initGL() {
       float sdCap(vec3 p, vec3 a, vec3 b, float r){ vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h) - r; }
       float sdRCyl(vec3 p, float r, float h, float rr){ vec2 d = vec2(length(p.xz) - r + rr, abs(p.y) - h + rr); return min(max(d.x, d.y), 0.) + length(max(d, 0.)) - rr; }
       float keystone(vec3 p){ vec3 q = p - vec3(0., -.41, 0.); q.xy = rot(.785398) * q.xy; return sdRBox(q, vec3(.07, .07, .062), .022); }
+      float eyeD(vec3 p){ float bl = mix(1., .15, step(.965, fract(uTime * .31))); vec3 q = p - vec3(0., .21, .2); q.x = abs(q.x) - .1; q.y /= bl; return (length(q) - .055) * bl; }
       float shape(float id, vec3 p){
         float d = 1.;
         if (id < .5) { // chat bubble (WhatsApp)
@@ -301,7 +302,7 @@ function initGL() {
           d = smin(head, body, .09);
           vec3 tp = p - vec3(0., .45, 0.); tp.yz = rot(.42) * tp.yz; tp.xy = rot(-.22) * tp.xy;
           d = smin(d, length(vec2(length(tp.xz) - .38, tp.y)) - .022, .04);
-        } else { // network
+        } else if (id < 11.5) { // network
           vec3 n1 = vec3(.46, .3, .1), n2 = vec3(-.44, .34, -.1), n3 = vec3(.4, -.38, -.15), n4 = vec3(-.36, -.4, .15), n5 = vec3(.02, .56, -.2);
           d = length(p) - .15;
           d = min(d, min(min(length(p - n1), length(p - n2)), min(length(p - n3), length(p - n4))) - .1);
@@ -310,6 +311,16 @@ function initGL() {
           l = min(l, sdCap(p, vec3(0.), n2, .026)); l = min(l, sdCap(p, vec3(0.), n3, .026)); l = min(l, sdCap(p, vec3(0.), n4, .026));
           l = min(l, sdCap(p, n1, n5, .02)); l = min(l, sdCap(p, n2, n5, .02)); l = min(l, sdCap(p, n3, n4, .02)); l = min(l, sdCap(p, n1, n3, .02));
           d = smin(d, l, .05);
+        } else { // little robot
+          float head = sdRBox(p - vec3(0., .2, 0.), vec3(.34, .25, .26), .14);
+          head = smax(head, -sdRBox(p - vec3(0., .2, .25), vec3(.25, .12, .06), .07), .02);
+          d = min(head, eyeD(p));
+          d = smin(d, sdCap(p, vec3(0., .44, 0.), vec3(0., .58, 0.), .022), .03);
+          d = smin(d, length(p - vec3(0., .62, 0.)) - .05, .02);
+          d = smin(d, sdRBox(p - vec3(0., -.27, 0.), vec3(.2, .16, .16), .1), .06);
+          float sw = sin(uTime * 2.6) * .08;
+          d = smin(d, sdCap(p, vec3(-.22, -.2, 0.), vec3(-.36, -.42 + sw, .04), .045), .04);
+          d = smin(d, sdCap(p, vec3(.22, -.2, 0.), vec3(.36, -.42 - sw, .04), .045), .04);
         }
         return d;
       }
@@ -319,8 +330,8 @@ function initGL() {
         p.y /= (1. - uSquash); p.xz /= (1. + uSquash * .6);
         p.yz = rot(uPitch) * p.yz;
         p.xz = rot(uRot) * p.xz;
-        float wob = .01 + uWob * .05 + (1. - uIntro) * .06;
-        p += wob * sin(p.yzx * 7. + uTime * vec3(1.9, 1.4, 2.1));
+        float wob = .006 + uWob * .045 + (1. - uIntro) * .06;
+        p += wob * sin(p.yzx * 4. + uTime * vec3(1.6, 1.2, 1.8));
         float d = mix(shape(uSA, p), shape(uSB, p), uMix);
         d += (1. - uIntro) * (.3 + .16 * sin(p.x * 9. + uTime) * sin(p.y * 8. - uTime * 1.3) * sin(p.z * 7. + uTime * .7));
         return d;
@@ -331,15 +342,21 @@ function initGL() {
         p.yz = rot(uPitch) * p.yz; p.xz = rot(uRot) * p.xz;
         return keystone(p);
       }
+      float eyesAt(vec3 p){
+        float w = smoothstep(-.8, .8, p.y);
+        p.xy -= uPoke * w * w; p.y /= (1. - uSquash); p.xz /= (1. + uSquash * .6);
+        p.yz = rot(uPitch) * p.yz; p.xz = rot(uRot) * p.xz;
+        return eyeD(p);
+      }
       vec3 nrm(vec3 p){ vec2 e = vec2(.002, 0.); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
       vec3 env(vec3 r){
         float y = r.y * .5 + .5;
-        vec3 hi = mix(uC, vec3(1.), .5);
-        vec3 sky = mix(mix(uB, hi, .55), hi, smoothstep(.55, 1., y));
-        vec3 ground = mix(uB * .7, mix(uB, uA, .35), smoothstep(.1, .5, y));
-        vec3 c = mix(ground, sky, smoothstep(.44, .56, y));
-        c += vec3(1.) * smoothstep(.97, 1., 1. - abs(r.y - .3)) * .3;
-        c += uA * smoothstep(.88, 1., 1. - abs(r.x + .55)) * .35;
+        vec3 hi = mix(uC, vec3(1.), .65);
+        vec3 c = mix(uB * .55, mix(uB, hi, .7), smoothstep(.3, .75, y));
+        c = mix(c, hi * 1.08, smoothstep(.72, .95, y));
+        c += vec3(1.3) * smoothstep(.15, .0, abs(r.x - .25) - .25) * smoothstep(.72, .86, y);   // top softbox
+        c += uA * 1.1 * smoothstep(.12, .0, abs(r.x + .85) - .08) * smoothstep(.2, .6, y);       // aqua rim strip
+        c += vec3(.6) * smoothstep(.1, .0, abs(r.x - .9) - .05) * smoothstep(.35, .55, y);        // white side strip
         return c;
       }
       void main(){
@@ -355,19 +372,24 @@ function initGL() {
         vec3 col; float a;
         if (hit){
           vec3 p = ro + rd * t, n = nrm(p), v = -rd;
-          float fres = pow(1. - max(dot(n, v), 0.), 3.);
-          float irid = dot(n, vec3(.35, .6, .25)) * 1.6 + uTime * .1 + p.y * 1.2;
-          vec3 tint = mix(uA, mix(uA, vec3(1.), .55), .5 + .5 * sin(irid));
+          float ndv = max(dot(n, v), 0.);
+          float fres = .05 + .95 * pow(1. - ndv, 4.);
           vec3 r = reflect(rd, n);
-          vec3 metal = env(r) * mix(vec3(1.), tint, .55);
-          vec3 L = normalize(vec3(.4, .7, .6));
-          float dif = .5 + .5 * dot(n, L);
-          float spec = pow(max(dot(r, L), 0.), 22.) * .22;
-          float th = 0.; for (int k = 1; k < 4; k++){ th += clamp(-map(p + rd * float(k) * .08), 0., .2); }
-          col = metal * (.72 + .28 * dif) + tint * fres * .35 + tint * clamp(th * 1.6, 0., 1.) * .18 + vec3(spec);
-          float wl = (uSA > 7.5 && uSA < 8.5 ? 1. - uMix : 0.) + (uSB > 7.5 && uSB < 8.5 ? uMix : 0.);
-          if (wl > .01) { float kk = smoothstep(.03, .0, keyAt(p)); col = mix(col, uA * (.75 + .5 * dif) + vec3(spec) + uA * fres * .4, kk * wl); }
-          a = .9 + fres * .1;
+          vec3 refl = env(r) * mix(vec3(1.), uA * 1.3 + .25, .4);
+          vec3 rr = refract(rd, n, .76);
+          float th = 0.; for (int k = 1; k < 6; k++){ th += clamp(-map(p + rr * float(k) * .055), 0., .25); }
+          vec3 absorb = exp(-(vec3(1.) - uA) * th * 2.6);
+          vec3 body = (env(vec3(rr.x, -rr.y, rr.z)) * .3 + uA * .6) * absorb + uA * clamp(th, 0., 1.) * .45;
+          vec3 L1 = normalize(vec3(.45, .8, .55)), L2 = normalize(vec3(-.7, .25, .6));
+          float spec = pow(max(dot(r, L1), 0.), 160.) * 1.6 + pow(max(dot(r, L2), 0.), 70.) * .45;
+          col = mix(body * mix(1.25, 1., uDark), refl, fres * .85) + vec3(spec);
+          a = clamp(mix(.8, .5, uDark) + th * 1.1 + fres * .55 + spec, 0., 1.);
+          float wl = clamp((uSA > 7.5 && uSA < 8.5 ? 1. - uMix : 0.) + (uSB > 7.5 && uSB < 8.5 ? uMix : 0.), 0., 1.);
+          float wr = clamp((uSA > 11.5 ? 1. - uMix : 0.) + (uSB > 11.5 ? uMix : 0.), 0., 1.);
+          float kk = 0.;
+          if (wl > .01) kk += smoothstep(.03, .0, keyAt(p)) * wl;
+          if (wr > .01) kk += smoothstep(.03, .0, eyesAt(p)) * wr;
+          if (kk > .001) { col = mix(col, mix(uA * 1.2, vec3(1.), .18 + .12 * (1. - uDark)) + vec3(spec) + uA * fres * .5, clamp(kk, 0., 1.)); a = max(a, kk); }
         } else {
           col = uA * (1. + uDark * .3);
           a = clamp(glow * (.25 + uDark * .5), 0., .5);
@@ -393,7 +415,7 @@ function initGL() {
   const orbit = { yaw: 0, pitch: 0, drag: null };
   addEventListener('pointerdown', e => {
     if (e.pointerType !== 'mouse' || e.target.closest('a,button,input,textarea')) return;
-    if (Math.hypot(state.mouse.x - state.x, state.mouse.y - state.y) > S() * 0.32) return;
+    if (Math.hypot(state.mouse.x - state.x - (hero ? hero.rx : 0), state.mouse.y - state.y - (hero ? hero.ry : 0)) > S() * 0.32) return;
     orbit.drag = { x: e.clientX, y: e.clientY, yaw: orbit.yaw, pitch: orbit.pitch }; document.documentElement.classList.add('grabbing');
   });
   addEventListener('pointermove', e => { const g = orbit.drag; if (!g) return; orbit.yaw = Math.max(-0.9, Math.min(0.9, g.yaw + (e.clientX - g.x) * 0.006)); orbit.pitch = Math.max(-0.35, Math.min(0.35, g.pitch + (e.clientY - g.y) * 0.004)); });
@@ -405,8 +427,33 @@ function initGL() {
     if (id === sh.target) return;
     if (sh.tw) { sh.tw.kill(); sh.cur = sh.mix > 0.5 ? sh.target : sh.cur; }
     sh.target = id; sh.mix = 0;
-    sh.tw = gsap.to(sh, { mix: 1, duration: reduce ? 0 : 1.3, ease: 'power2.inOut', onComplete: () => { sh.cur = id; sh.mix = 0; sh.tw = null; } });
+    sh.tw = gsap.to(sh, { mix: 1, duration: reduce ? 0 : 1.8, ease: 'elastic.out(1, 0.42)', onComplete: () => { sh.cur = id; sh.mix = 0; sh.tw = null; } });
+    jS.sv += 0.045;
   };
+  /* hero character: hover changes its form, a click squishes it, and if you stay on the hero it wakes up as a robot and wanders around */
+  const hero = { over: false, idx: -1, idleT: performance.now() + 4500, roaming: false, rx: 0, ry: 0, rs: 1, override: null, leaveT: 0, react: 0, tl: null, face: 0 };
+  const heroShapes = [12, 0, 7, 6, 9, 11];
+  const onHero = () => sy < innerHeight * 0.45 && state.morph < 0.5;
+  function roamLeg() {
+    if (!hero.roaming) return;
+    const tx = -2.7 + Math.random() * 5.4, ty = -1.1 + Math.random() * 2.5;
+    hero.tl = gsap.to(hero, { rx: tx - state.x, ry: ty - state.y, rs: 0.62, duration: 2.8 + Math.random() * 1.6, ease: 'sine.inOut', onComplete: () => gsap.delayedCall(0.6 + Math.random() * 1.4, roamLeg) });
+  }
+  function wake() { hero.roaming = true; hero.override = 12; roamLeg(); }
+  function sleep() {
+    if (!hero.roaming) return;
+    hero.roaming = false; if (hero.tl) hero.tl.kill(); gsap.killTweensOf(roamLeg);
+    gsap.to(hero, { rx: 0, ry: 0, rs: 1, duration: 1.6, ease: 'elastic.out(1, 0.55)' });
+    hero.override = null; jS.sv += 0.06;
+  }
+  const activity = () => { hero.idleT = performance.now(); sleep(); };
+  ['scroll', 'wheel', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, activity, { passive: true }));
+  addEventListener('pointerdown', e => {
+    const S0 = S() * hero.rs;
+    if (Math.hypot(state.mouse.x - state.x - hero.rx, state.mouse.y - state.y - hero.ry) > S0 * 0.32) { activity(); return; }
+    hero.idleT = performance.now(); jS.sv += 0.1; jS.vy += 0.08;
+    if (onHero() || hero.roaming) { hero.idx = (hero.idx + 1) % heroShapes.length; hero.override = heroShapes[hero.idx]; hero.react = performance.now(); }
+  });
   const jS = { px: 0, py: 0, vx: 0, vy: 0, sq: 0, sv: 0, lx: null, ly: null, spin: 0 };
   let visible = true, lastTheme = '';
   const t0 = performance.now();
@@ -419,24 +466,42 @@ function initGL() {
     // which shape: cards while inside the automation section, otherwise the scene's shape
     const inIntel = state.tIn > 0.5 && state.tOut < 0.5;
     const sceneShape = [8, 9, 10, 11, 8][Math.round(state.morph)] ?? 8;
-    goShape(inIntel ? Math.max(0, Math.min(7, Math.round(state.card))) : sceneShape);
-    jU.uSA.value = sh.cur; jU.uSB.value = sh.target; jU.uMix.value = sh.target === sh.cur ? 0 : sh.mix; jU.uWob.value = Math.sin(jU.uMix.value * Math.PI);
-    const sc = S();
-    jelly.position.set(state.x, state.y, 0.4); jelly.scale.set(sc, sc, 1);
+    // hero character logic
+    const now0 = performance.now(), fx = state.x + hero.rx, fy = state.y + hero.ry;
+    const over = Math.hypot(state.mouse.x - fx, state.mouse.y - fy) < S() * hero.rs * 0.3;
+    if (over && !hero.over && (onHero() || hero.roaming)) {
+      hero.idx = (hero.idx + 1) % heroShapes.length;
+      let next = heroShapes[hero.idx]; if (hero.roaming && next === 12) { hero.idx = (hero.idx + 1) % heroShapes.length; next = heroShapes[hero.idx]; }
+      hero.override = next; hero.react = now0; jS.vy += 0.06;
+    }
+    if (!over && hero.over) hero.leaveT = now0;
+    hero.over = over;
+    if (!hero.roaming && !over && hero.override !== null && now0 - hero.leaveT > 1400 && now0 - hero.react > 1400) hero.override = null;
+    if (hero.roaming && hero.override !== 12 && now0 - hero.react > 1800) hero.override = 12;
+    if (!hero.roaming && onHero() && !over && !orbit.drag && now0 - hero.idleT > 7000) wake();
+    if (hero.roaming && !onHero()) sleep();
+    const useHero = hero.override !== null && (onHero() || hero.roaming);
+    goShape(useHero ? hero.override : inIntel ? Math.max(0, Math.min(7, Math.round(state.card))) : sceneShape);
+    jU.uSA.value = sh.cur; jU.uSB.value = sh.target; jU.uMix.value = sh.target === sh.cur ? 0 : sh.mix; jU.uWob.value = Math.sin(Math.min(1, Math.max(0, jU.uMix.value)) * Math.PI) + Math.max(0, jU.uMix.value - 1) * 2.;
+    const sc = S() * hero.rs;
+    const bob = hero.roaming && !reduce ? Math.sin(t * 3.2) * 0.07 : 0;
+    jelly.position.set(fx, fy + bob, 0.4); jelly.scale.set(sc, sc, 1);
     jelly.visible = state.alpha > 0.01;
     // springy poke from the pointer, squash from scroll speed
     const mx = state.mouse.x, my = state.mouse.y;
-    if (jS.lx !== null && Math.hypot(mx - state.x, my - state.y) < sc * 0.4) { jS.vx += (mx - jS.lx) * 1.6 / sc; jS.vy += (my - jS.ly) * 1.6 / sc; }
+    if (jS.lx !== null && Math.hypot(mx - fx, my - fy) < sc * 0.4) { jS.vx += (mx - jS.lx) * 1.6 / sc; jS.vy += (my - jS.ly) * 1.6 / sc; }
     jS.lx = mx; jS.ly = my;
     jS.vx += -jS.px * 0.09; jS.vy += -jS.py * 0.09; jS.vx *= 0.86; jS.vy *= 0.86; jS.px += jS.vx; jS.py += jS.vy;
     jS.px = Math.max(-0.3, Math.min(0.3, jS.px)); jS.py = Math.max(-0.3, Math.min(0.3, jS.py));
     jS.sv += Math.max(-0.02, Math.min(0.02, dS * 0.0005)) - jS.sq * 0.08; jS.sv *= 0.85; jS.sq += jS.sv;
     jS.sq = Math.max(-0.2, Math.min(0.2, jS.sq));
     // rotation: the logo faces you and sways; other shapes turn slowly
-    const logoW = (sh.cur === 8 ? 1 - jU.uMix.value : 0) + (sh.target === 8 ? jU.uMix.value : 0);
+    const faces = id => id === 8 || id === 12;
+    const logoW = Math.min(1, Math.max(0, (faces(sh.cur) ? 1 - jU.uMix.value : 0) + (faces(sh.target) ? jU.uMix.value : 0)));
+    hero.face += ((hero.roaming ? Math.max(-0.8, Math.min(0.8, (mx - fx) * 0.35)) : 0) - hero.face) * 0.05;
     if (!reduce) jS.spin += (1 - logoW) * (0.004 + Math.abs(dS) * 0.0006);
     { const base = Math.round(jS.spin / (Math.PI * 2)) * Math.PI * 2; jS.spin += (base - jS.spin) * 0.05 * logoW; }
-    jU.uRot.value = orbit.yaw + jS.spin + (reduce ? 0 : Math.sin(t * 0.45) * 0.3) + ptr.x * 0.3;
+    jU.uRot.value = orbit.yaw + jS.spin + hero.face + (reduce ? 0 : Math.sin(t * 0.45) * 0.3) + ptr.x * 0.3;
     jU.uPitch.value = orbit.pitch + (reduce ? 0 : Math.sin(t * 0.3) * 0.06) + ptr.y * 0.1;
     jU.uTime.value = reduce ? 0 : t; jU.uPoke.value.set(jS.px, jS.py);
     jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.012);
