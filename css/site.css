@@ -533,3 +533,17 @@ section{position:relative;z-index:2;padding:clamp(96px,14vh,180px) var(--pad)}
 .wordmark .km{width:.82em;height:.82em;flex:none;color:var(--ink)}
 .wordmark>span{display:block}
 @media (max-width:760px){.secnav{right:2px;padding:0;background:none;border:0;backdrop-filter:none}.secnav.alt{background:none}}
+
+/* ===== v7: real brand logos (app-icon tiles) ===== */
+.bt{display:grid;place-items:center;background:var(--b)!important;color:#fff!important;border:0!important}
+.bt .br{width:100%;height:100%;display:block}
+.bt-instagram{background:radial-gradient(circle at 30% 107%,#FDF497 0%,#FDF497 5%,#FD5949 45%,#D6249F 60%,#285AEB 90%)!important}
+.bt-gmail,.bt-googlesheets,.bt-googlecalendar,.bt-googledrive,.bt-hubspot,.bt-zoho{background:#fff!important;color:var(--b)!important;box-shadow:inset 0 0 0 1px rgba(0,0,0,.08)}
+.fnode .bt{padding:10px}
+.fnode.on .bt{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ember)}
+.tool .bt{width:30px;height:30px;padding:6px;border-radius:9px}
+.wv-chips .bt{border-radius:10px}
+.dcard li .bt{width:22px;height:22px;padding:4px;border-radius:7px;font-size:inherit}
+.wa-src{display:inline-flex!important;align-items:center;gap:6px}
+.wa-src .bt{width:14px;height:14px;padding:2px;border-radius:4px}
+@media (max-width:899px){.fnode .bt{padding:12px}}

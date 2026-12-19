@@ -1,5 +1,6 @@
 import * as THREE from '../lib/three.min.js';
-import { icon } from './icons.js';
+import { icon, brand, brandHex } from './icons.js';
+const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -49,8 +50,9 @@ const mqHtml = mq.map((w, i) => i % 2 ? `<em>${w}</em><span>✦</span>` : `<span
 $('#marquee').innerHTML = mqHtml + mqHtml;
 /* ---------- v5: visual explainers (content) ---------- */
 $$('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.ic)));
-const tools = ['WhatsApp', 'Gmail', 'Google Sheets', 'Instagram', 'Zoho', 'HubSpot', 'Shopify', 'Razorpay', 'Salesforce', 'Slack', 'Google Calendar', 'Tally'];
-const toolsHtml = tools.map(t => `<span class="tool"><i>${t[0]}</i>${t}</span>`).join('');
+$$('[data-brand]').forEach(el => el.insertAdjacentHTML('afterbegin', brandTile(el.dataset.brand)));
+const tools = [['whatsapp', 'WhatsApp'], ['gmail', 'Gmail'], ['googlesheets', 'Google Sheets'], ['instagram', 'Instagram'], ['zoho', 'Zoho'], ['hubspot', 'HubSpot'], ['shopify', 'Shopify'], ['razorpay', 'Razorpay'], ['googlecalendar', 'Google Calendar'], ['facebook', 'Facebook'], ['googledrive', 'Google Drive'], ['woocommerce', 'WooCommerce']];
+const toolsHtml = tools.map(([s, t]) => `<span class="tool">${brandTile(s)}${t}</span>`).join('');
 $('#tools').innerHTML = toolsHtml + toolsHtml;
 const compare = [
   { ic: 'clock', t: 'A new lead messages you', b: 'Waits hours for a reply and often buys elsewhere.', a: 'Gets a helpful reply in seconds, day or night.', m: 'Customer waiting time', bv: 92, av: 4 },
