@@ -73,7 +73,7 @@ section{position:relative;z-index:2;padding:clamp(96px,14vh,180px) var(--pad)}
 /* hero */
 .hero{min-height:100svh;display:flex;flex-direction:column;justify-content:space-between;padding-top:120px;padding-bottom:40px}
 .hero-meta{display:flex;gap:28px;font-size:13px;color:var(--mut)}
-.hero-title{font-size:clamp(96px,22vw,360px);line-height:.82;letter-spacing:-.06em;margin-top:auto;display:flex;flex-direction:column}
+.hero-title{font-size:clamp(76px,min(22vw,36vh),360px);line-height:.82;letter-spacing:-.06em;margin-top:auto;display:flex;flex-direction:column}
 .hero-title .line{display:block;overflow:hidden;padding-bottom:.04em}
 .hero-title .serif{color:var(--ember);font-size:1.04em}
 .hero-title .small{font-size:clamp(28px,4.6vw,72px);letter-spacing:-.03em;line-height:1.05;margin-top:.2em;color:var(--ink)}
@@ -571,7 +571,7 @@ html.grabbing,html.grabbing *{user-select:none}
 .eras-rail button.on{background:var(--ember);border-color:var(--ember);color:var(--on-accent)}
 .eras-rail button.on b,.eras-rail button.on .ic{color:inherit}
 .eras-rail button:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
-.era-cap{position:absolute;left:var(--pad);top:178px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:340px;pointer-events:none;z-index:2}
+.era-cap{position:relative;margin-top:22px;min-height:76px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:340px;pointer-events:none;z-index:2}
 .era-cap b{font:500 11.5px var(--mono);color:var(--ember);letter-spacing:.08em;text-transform:uppercase}
 .era-cap span{font:600 26px/1.1 var(--disp);letter-spacing:-.03em;color:var(--ink)}
 .era-cap em{font-style:normal;font-size:14px;line-height:1.4;color:var(--mut)}

@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js';
+import { icon, brand, brandHex } from './icons.js?v=15';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
@@ -243,7 +243,7 @@ function initGL() {
      YugONE mark, a neuron, an AI agent, a network and one shape per automation card. */
   const canvas = $('#gl');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
-  let pr = isMobile ? 0.85 : 1;
+  let pr = Math.min(devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight);
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 50); camera.position.z = 6.4;
@@ -251,12 +251,14 @@ function initGL() {
   const jU = { uTime: { value: 0 }, uJelly: { value: 0 }, uIntro: uniforms.uIntro, uPoke: { value: new THREE.Vector2() }, uSquash: { value: 0 }, uRot: { value: 0 }, uPitch: { value: 0 }, uDark: { value: 0 },
     uSA: { value: 12 }, uSB: { value: 12 }, uMix: { value: 0 }, uWob: { value: 0 }, uArm: { value: 0 },
     uA: uniforms.uHot, uB: uniforms.uBase, uC: { value: new THREE.Color(cssVar('--bg', '#EEF1F5')) } };
-  const mat = new THREE.ShaderMaterial({
-    uniforms: jU, transparent: true, depthWrite: false, depthTest: false,
-    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  // compute pass: positions of all particles, written to a float texture each frame
+  const TS = isMobile ? 112 : 160, NP = TS * TS;
+  const fType = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float') ? THREE.FloatType : THREE.HalfFloatType;
+  const rt = new THREE.WebGLRenderTarget(TS, TS, { type: fType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false });
+  const cMat = new THREE.ShaderMaterial({ uniforms: jU, depthTest: false, depthWrite: false,
+    vertexShader: `void main(){ gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: `
       precision highp float;
-      varying vec2 vUv;
       uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob, uArm; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
       mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
       float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
@@ -410,54 +412,71 @@ function initGL() {
         return p;
       }
       vec3 nrm(vec3 p){ vec2 e = vec2(.002, 0.); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
-      vec3 env(vec3 r){
-        float y = r.y * .5 + .5;
-        vec3 hi = mix(uC, vec3(1.), .65);
-        vec3 c = mix(uB * .55, mix(uB, hi, .7), smoothstep(.3, .75, y));
-        c = mix(c, hi * 1.08, smoothstep(.72, .95, y));
-        c += vec3(1.3) * smoothstep(.15, .0, abs(r.x - .25) - .25) * smoothstep(.72, .86, y);   // top softbox
-        c += uA * 1.1 * smoothstep(.12, .0, abs(r.x + .85) - .08) * smoothstep(.2, .6, y);       // aqua rim strip
-        c += vec3(.6) * smoothstep(.1, .0, abs(r.x - .9) - .05) * smoothstep(.35, .55, y);        // white side strip
-        return c;
-      }
+
+      // particles: every texel is one particle. Its fixed random seed is pulled onto the surface of the current
+      // (morphing, wobbling, rotating) shape with a few Newton steps, so the cloud always takes the shape's form.
+      vec3 nrmT(vec3 p, int Z){ vec3 n = vec3(0.); for (int k = Z; k < 4; k++){ vec3 e = .5773 * (2. * vec3(float(((k + 3) >> 1) & 1), float((k >> 1) & 1), float(k & 1)) - 1.); n += e * map(p + e * .002); } return normalize(n); }
+      float h1(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){
-        vec2 uv = vUv * 2. - 1.;
-        vec3 ro = vec3(0., 0., 2.6), rd = normalize(vec3(uv, -2.6));
-        float t = 1.4, d = 1., glow = 0.; bool hit = false;
-        for (int i = 0; i < 72; i++){
-          vec3 p = ro + rd * t; d = map(p);
-          glow += exp(-max(d, 0.) * 12.) * .01;
-          if (d < .0015){ hit = true; break; }
-          t += d * .85; if (t > 4.) break;
-        }
-        vec3 col; float a;
-        if (hit){
-          vec3 p = ro + rd * t, n = nrm(p), v = -rd;
-          float ndv = max(dot(n, v), 0.);
-          float fres = .05 + .95 * pow(1. - ndv, 4.);
-          vec3 r = reflect(rd, n);
-          vec3 refl = env(r) * mix(vec3(1.), uA * 1.3 + .25, .4);
-          vec3 rr = refract(rd, n, .76);
-          float th = 0.; for (int k = 1; k < 6; k++){ th += clamp(-map(p + rr * float(k) * .055), 0., .25); }
-          vec3 absorb = exp(-(vec3(1.) - uA) * th * 2.6);
-          vec3 body = (env(vec3(rr.x, -rr.y, rr.z)) * .3 + uA * .6) * absorb + uA * clamp(th, 0., 1.) * .45;
-          vec3 L1 = normalize(vec3(.45, .8, .55)), L2 = normalize(vec3(-.7, .25, .6));
-          float spec = pow(max(dot(r, L1), 0.), 160.) * 1.6 + pow(max(dot(r, L2), 0.), 70.) * .45;
-          col = mix(body * mix(1.25, 1., uDark), refl, fres * .85) + vec3(spec);
-          a = clamp(mix(.8, .5, uDark) + th * 1.1 + fres * .55 + spec, 0., 1.);
-          vec3 px = xf(p); float wA = clamp(1. - uMix, 0., 1.), wB = clamp(uMix, 0., 1.);
-          float kk = 0.;
-          if (wA > .01) kk += smoothstep(.03, .0, accD(uSA, px)) * wA;
-          if (wB > .01) kk += smoothstep(.03, .0, accD(uSB, px)) * wB;
-          if (kk > .001) { col = mix(col, mix(uA * 1.2, vec3(1.), .18 + .12 * (1. - uDark)) + vec3(spec) + uA * fres * .5, clamp(kk, 0., 1.)); a = max(a, kk); }
-        } else {
-          col = uA * (1. + uDark * .3);
-          a = clamp(glow * (.25 + uDark * .5), 0., .5);
-        }
-        gl_FragColor = vec4(col, a * clamp(uJelly, 0., 1.));
+        vec2 f = floor(gl_FragCoord.xy);
+        vec3 p = (vec3(h1(f), h1(f + 17.31), h1(f + 41.97)) * 2. - 1.) * vec3(.78, .78, .62);
+        int Z = min(int(uTime), 0);   // keeps the loops from being unrolled (big shaders fail to compile on some GPUs)
+        for (int i = Z; i < 9; i++){ float dd = map(p); if (abs(dd) < .0006) break; p -= nrmT(p, Z) * dd; }
+        float d = map(p);
+        vec3 n = nrmT(p, Z);
+        float lum = (.35 + .65 * max(dot(n, normalize(vec3(.4, .75, .55))), 0.)) * (.25 + .75 * smoothstep(-.35, .55, n.z));
+        vec3 px = xf(p); float wA = clamp(1. - uMix, 0., 1.), wB = clamp(uMix, 0., 1.);
+        float kk = 0.;
+        if (wA > .01) kk += step(accD(uSA, px), .03) * wA;
+        if (wB > .01) kk += step(accD(uSB, px), .03) * wB;
+        gl_FragColor = vec4(p, abs(d) > .03 ? -1. : clamp(lum, 0., .99) + (kk > .5 ? 2. : 0.));
       }`
   });
-  const jelly = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat);
+  const cScene = new THREE.Scene(), cCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const cQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cMat); cQuad.frustumCulled = false; cScene.add(cQuad);
+  // the particles themselves
+  const pU = { uPos: { value: rt.texture }, uTime: jU.uTime, uWob: jU.uWob, uIntro: uniforms.uIntro, uJelly: jU.uJelly, uDark: jU.uDark, uA: uniforms.uHot, uB: uniforms.uBase,
+    uSize: { value: 10 }, uPR: { value: pr }, uMouse: { value: state.mouse } };
+  const ref = new Float32Array(NP * 2), aR = new Float32Array(NP), pos0 = new Float32Array(NP * 3);
+  { const R = rng(7); for (let i = 0; i < NP; i++) { ref[i * 2] = (i % TS + 0.5) / TS; ref[i * 2 + 1] = (Math.floor(i / TS) + 0.5) / TS; aR[i] = R(); } }
+  const pGeo = new THREE.BufferGeometry();
+  pGeo.setAttribute('position', new THREE.BufferAttribute(pos0, 3)); pGeo.setAttribute('ref', new THREE.BufferAttribute(ref, 2)); pGeo.setAttribute('aR', new THREE.BufferAttribute(aR, 1));
+  const mat = new THREE.ShaderMaterial({
+    uniforms: pU, transparent: true, depthWrite: false, depthTest: false, blending: THREE.NormalBlending,
+    vertexShader: `
+      uniform sampler2D uPos; uniform float uTime, uWob, uIntro, uSize, uPR, uDark; uniform vec3 uA, uB, uMouse;
+      attribute vec2 ref; attribute float aR;
+      varying float vA; varying vec3 vC;
+      void main(){
+        vec4 s = texture2D(uPos, ref);
+        if (s.w < 0.) { gl_Position = vec4(3., 3., 3., 1.); gl_PointSize = 0.; vA = 0.; vC = uB; return; }
+        float acc = step(1.5, s.w), lum = s.w - acc * 2.;
+        vec3 p = s.xyz;
+        vec3 n = vec3(sin(p.y * 7.1 + uTime * .9 + aR * 6.28), sin(p.z * 6.3 + uTime * .7 + aR * 3.1), sin(p.x * 6.7 + uTime * .8 + aR * 2.));
+        float dust = step(.965, aR);
+        p += n * (.006 + dust * .1 + uWob * .17 * (.25 + aR) + (1. - uIntro) * 1.2 * aR);
+        p *= 1. + dust * .25;
+        vec4 wp = modelMatrix * vec4(p, 1.);
+        vec2 dm = wp.xy - uMouse.xy; float dist = length(dm);
+        wp.xy += normalize(dm + 1e-4) * smoothstep(.55, 0., dist) * .12;
+        vec4 mv = viewMatrix * wp;
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = uSize * uPR * (.45 + aR * .85) * (1. + acc * .35) / -mv.z;
+        vA = (.34 + .66 * lum) * (1. - dust * .5) * uIntro * mix(1.15, .9, uDark);
+        float hot = clamp(acc + step(.9, aR) * (1. - dust) * .7 + uWob * .25, 0., 1.);
+        vC = mix(uB, uA, hot);
+        vA *= 1. + acc * .5;
+      }`,
+    fragmentShader: `
+      uniform float uJelly; varying float vA; varying vec3 vC;
+      void main(){
+        float d = length(gl_PointCoord - .5);
+        float s = smoothstep(.5, .0, d);
+        gl_FragColor = vec4(vC, clamp(s * s * vA * clamp(uJelly, 0., 1.), 0., 1.));
+      }`
+  });
+  const pts = new THREE.Points(pGeo, mat); pts.frustumCulled = false; pts.scale.setScalar(0.5);
+  const jelly = new THREE.Group(); jelly.add(pts);
   scene.add(jelly);
 
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
@@ -650,7 +669,7 @@ function initGL() {
     const t = (performance.now() - t0) / 1000;
     const dS = sy - lastS; lastS = sy;
     const theme = document.documentElement.dataset.yt || '';
-    if (theme !== lastTheme) { lastTheme = theme; jU.uC.value.set(cssVar('--bg', '#EEF1F5')); jU.uDark.value = theme === 'light' ? 0 : 1; }
+    if (theme !== lastTheme) { lastTheme = theme; jU.uC.value.set(cssVar('--bg', '#EEF1F5')); jU.uDark.value = theme === 'light' ? 0 : 1; mat.blending = theme === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending; mat.needsUpdate = true; }
     // which shape: cards while inside the automation section, otherwise the scene's shape
     const inIntel = state.tIn > 0.5 && state.tOut < 0.5;
     const sceneShape = [12, 9, 10, 11, 8][Math.round(state.morph)] ?? 8;
@@ -683,7 +702,7 @@ function initGL() {
       });
     } else if (hero.chars) { hero.chars.forEach(c => { c.el.style.translate = ''; c.el._ox = c.el._oy = 0; }); hero.chars = null; }
     const bob = !onH || reduce ? 0 : hero.walking ? Math.abs(Math.sin(t * 9)) * 0.06 : Math.sin(t * 2.4) * 0.03;
-    jelly.position.set(fx, fy + hero.hy + bob, 0.4); jelly.scale.set(sc, sc, 1);
+    jelly.position.set(fx, fy + hero.hy + bob, 0.4); jelly.scale.set(sc, sc, sc); pU.uSize.value = (isMobile ? 7.5 : 7) * Math.max(1.2, sc);
     jelly.visible = state.alpha > 0.01;
     // springy poke from the pointer, squash from scroll speed
     const mx = state.mouse.x, my = state.mouse.y;
@@ -705,10 +724,11 @@ function initGL() {
     jU.uTime.value = reduce ? 0 : t; jU.uPoke.value.set(jS.px + hero.lean, jS.py);
     jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.012);
     jU.uJelly.value = state.alpha * Math.min(1, uniforms.uIntro.value * 1.5);
+    renderer.setRenderTarget(rt); renderer.render(cScene, cCam); renderer.setRenderTarget(null);
     renderer.render(scene, camera);
     // adaptive quality: drop the render resolution once if frames are slow
     const now = performance.now(); perf.n++; perf.sum += now - perf.last; perf.last = now;
-    if (perf.n === 90) { if (perf.sum / perf.n > 26 && pr > 0.55) { pr *= 0.75; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } perf.n = 0; perf.sum = 0; }
+    if (perf.n === 90) { if (perf.sum / perf.n > 26 && pr > 0.55) { pr *= 0.75; pU.uPR.value = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } perf.n = 0; perf.sum = 0; }
   });
   const perf = { n: 0, sum: 0, last: performance.now() };
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; perf.n = 0; perf.sum = 0; perf.last = performance.now(); });
@@ -724,7 +744,7 @@ function toShape(morph, x, y = 0, scale = 1) {
 const scenes = [
   ['.hero', 0, 2.15, 0.05, 0.92],
   ['.manifesto', 1, 1.2, -0.2, 1.05],
-  ['.divisions', 1, -1.8, 0, 0.8],
+  ['.divisions', 1, 2.5, 1.05, 0.55],
   ['.intel', 2, 2.35, 1.18, 0.64],
   ['.sales', 3, 1.7, 0, 1.05],
   ['.cta', 4, 1.6, 0, 1.1]
