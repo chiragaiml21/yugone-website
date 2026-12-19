@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=17';
+import { icon, brand, brandHex } from './icons.js?v=18';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
@@ -84,10 +84,13 @@ $$('.split').forEach(el => {
 const mt = $('#manifestoText');
 mt.innerHTML = mt.textContent.trim().split(/\s+/).map(w => `<span class="w">${w}</span>`).join(' ');
 
+/* ---------- header background on scroll ---------- */
+{ const nav = $('.nav'); const onS = () => nav.classList.toggle('scrolled', scrollY > 40); addEventListener('scroll', onS, { passive: true }); onS(); }
+
 /* ---------- clock ---------- */
 {
   const f = new Intl.DateTimeFormat('en-IN', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Asia/Kolkata' });
-  const tick = () => { const t = f.format(new Date()) + ' IST'; $('#clock').textContent = t; $('#clock2').textContent = t; };
+  const tick = () => { const t = f.format(new Date()) + ' IST'; const a = $('#clock'), b = $('#clock2'); if (a) a.textContent = t; if (b) b.textContent = t; };
   tick(); setInterval(tick, 15000);
 }
 
@@ -157,12 +160,12 @@ function showEra(i) {
   const first = eraUI.cur < 0; eraUI.cur = i; const e = ERAS[i];
   $$('#erasRail button').forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('past', k < i); b.setAttribute('aria-pressed', String(k === i)); });
   $('#eraFill').style.transform = `scaleX(${i / (ERAS.length - 1)})`;
-  const cap = $('#eraCap'), yr = $('#eraYear');
+  const cap = $('#eraCap'), yr = $('#eraYear'); if (!cap) return;
   cap.innerHTML = `<b>${i === ERAS.length - 1 ? 'Now · Era One' : 'The ' + e.y}</b><span>${e.n}</span><em>${e.t}</em>`;
-  yr.textContent = e.w;
+  if (yr) yr.textContent = e.w;
   if (!first && !reduce) {
     gsap.fromTo(cap.children, { y: 12, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.55, ease: 'power3.out', overwrite: true });
-    gsap.fromTo(yr, { yPercent: 18, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.8, ease: 'expo.out', overwrite: true });
+    if (yr) gsap.fromTo(yr, { yPercent: 18, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.8, ease: 'expo.out', overwrite: true });
   }
 }
 showEra(ERAS.length - 1);
@@ -630,7 +633,7 @@ function initGL() {
   }
   async function loop(tok, first) {
     await wait(0.6); if (!alive(tok)) return;
-    const names = Object.keys(ACTS); let last = '', plays = first;
+    const names = Object.keys(ACTS).filter(n => n !== 'clock' || $('.clock')); let last = '', plays = first;
     while (alive(tok)) {
       for (const a of plays) {
         hero.busy = true; await ACTS[a](tok); hero.busy = false; if (!alive(tok)) return;
@@ -702,7 +705,7 @@ function initGL() {
     hero.vx += ((fx - hero.pfx) * 60 - hero.vx) * 0.2; hero.pfx = fx;
     hero.lean += (Math.max(-0.12, Math.min(0.12, hero.vx * 0.05)) - hero.lean) * 0.15;
     const sc = S() * hero.rs;
-    if (onH) {
+    if (onH && !isMobile) {
       if (!hero.chars || hero.frame++ % 30 === 0) { hero.chars = $$('.hero-title .ch, .hero-copy, .clock b').map(el => { const r = el.getBoundingClientRect(); return { el, x: r.left + r.width / 2 - (el._ox || 0), y: r.top + r.height / 2 - (el._oy || 0), ox: el._ox || 0, oy: el._oy || 0 }; }); }
       const [rsx, rsy] = toScreen(fx, fy + hero.hy), R = 260 * hero.rs;
       hero.chars.forEach(c => {
@@ -774,7 +777,7 @@ const scenes = [
   ['.manifesto', 1, 1.2, -0.2, 1.05],
   ['.divisions', 1, 2.5, 1.05, 0.55],
   ['.intel', 2, 2.35, 1.18, 0.64],
-  ['.sales', 3, 1.7, 0, 1.05],
+  ['.sales', 3, 0.3, -0.1, 0.72],
   ['.cta', 4, 1.6, 0, 1.1]
 ];
 scenes.forEach(([sel, m, x, y, s], i) => ScrollTrigger.create({
@@ -865,7 +868,7 @@ function intro() {
   const tl = gsap.timeline();
   if (gl) tl.to(gl.uniforms.uIntro, { value: 1, duration: 2.4, ease: 'expo.out' }, 0);
   tl.from('.hero-title .ch', { yPercent: 115, rotate: 6, duration: 1.3, stagger: 0.035, ease: 'expo.out' }, 0.1)
-    .from('.eras-k, #erasRail li, .era-cap, .era-year, .hero-copy, .hero-side, .nav', { y: 20, opacity: 0, duration: 1, stagger: 0.06, ease: 'power3' }, 0.5)
+    .from('.eras-k, #erasRail li, .hero-copy, .hero-side, .nav', { y: 20, opacity: 0, duration: 1, stagger: 0.06, ease: 'power3' }, 0.5)
     .call(() => { $('.hero').classList.add('is-live'); state.introDone = true; }, null, 1.9);
 }
 function boot() {
@@ -939,7 +942,7 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
       gl.uniforms.uBase.value.set(cssVar('--p-base', '#16181D')); gl.uniforms.uHot.value.set(cssVar('--p-hot', '#0B9AA1'));
     }
   };
-  apply(saved === 'dark' ? 'dark' : 'light');
+  apply(saved === 'light' ? 'light' : 'dark');   // dark is the default
   btn.addEventListener('click', () => {
     const next = root.dataset.yt === 'light' ? 'dark' : 'light';
     const r = btn.getBoundingClientRect(); root.style.setProperty('--vx', r.left + r.width / 2 + 'px'); root.style.setProperty('--vy', r.top + r.height / 2 + 'px');

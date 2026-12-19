@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-yt="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307080A'/%3E%3Cg transform='translate(6 4) scale(.82)' fill='none' stroke='%23EDEAE3' stroke-width='6'%3E%3Cpath d='M8 17 L19 28 L19 43 L29 53'/%3E%3Cpath d='M56 17 L45 28 L45 43 L35 53'/%3E%3Cpath d='M17 9 L27 19 L27 40 M47 9 L37 19 L37 40'/%3E%3C/g%3E%3Cpath d='M32.2 45 L36.3 49.1 L32.2 53.2 L28.1 49.1 Z' fill='%23FF6B2C'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=17">
+<link rel="stylesheet" href="css/site.css?v=18">
 </head>
 <body>
 
@@ -58,8 +58,6 @@
     <p class="eras-k"><span>Yug</span> means era. Every era is defined by its tools.</p>
     <div class="eras-track"><span class="eras-line" aria-hidden="true"><i id="eraFill"></i></span><ol class="eras-rail" id="erasRail" aria-label="Eras of technology"></ol></div>
   </div>
-  <div class="era-cap" id="eraCap" aria-live="polite"></div>
-  <div class="era-year" id="eraYear" aria-hidden="true">NOW</div>
   <h1 class="hero-title" aria-label="Era One of intelligent business">
     <span class="line"><span class="split">Era</span> <em class="split serif">One</em></span>
     <span class="line small"><span class="split">of intelligent</span> <span class="rot" aria-hidden="true"><span class="rot-in"><span>business.</span><span>sales.</span><span>support.</span><span>operations.</span><span>business.</span></span></span></span>
@@ -67,7 +65,7 @@
   <div class="hero-foot">
     <p class="hero-copy">We build AI agents, automations and software that run your sales, support and operations, while your team focuses on growth.</p>
     <div class="hero-side">
-      <div class="clock"><span>India</span><b id="clock">--:--</b></div>
+      <div class="era-cap" id="eraCap" aria-live="polite"></div>
       <a href="#manifesto" class="scroll-cue" data-cursor="Scroll"><i></i>Scroll to enter</a>
     </div>
   </div>
@@ -311,6 +309,6 @@
 <script src="lib/ScrollTrigger.min.js"></script>
 <script src="lib/lenis.min.js"></script>
 <script src="lib/motion.js"></script>
-<script type="module" src="js/main.js?v=17"></script>
+<script type="module" src="js/main.js?v=18"></script>
 </body>
 </html>
