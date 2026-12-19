@@ -138,7 +138,7 @@ $$('.magnetic').forEach(el => {
 });
 
 /* ---------- WebGL particle field ---------- */
-const state = { morph: 0, x: isMobile ? 0 : 2.15, y: isMobile ? 1.25 : 0.05, scale: isMobile ? 0.58 : 0.92, mouse: new THREE.Vector3(9, 9, 0), alpha: 1 };
+const state = { jelly: 0, morph: 0, x: isMobile ? 0 : 2.15, y: isMobile ? 1.25 : 0.05, scale: isMobile ? 0.58 : 0.92, mouse: new THREE.Vector3(9, 9, 0), alpha: 1 };
 const shapeNames = ['YugONE mark', 'Neuron', 'AI agent', 'Network', 'YugONE mark'];
 let gl = null;
 try { gl = initGL(); } catch (err) { console.warn('WebGL off', err); $('#gl').style.display = 'none'; }
@@ -263,6 +263,72 @@ function initGL() {
   });
   const pts = new THREE.Points(geo, mat);
   const group = new THREE.Group(); group.add(pts); scene.add(group);
+  /* v8: jelly figure for the automation section (raymarched SDF, wobbly + glowing) */
+  const jU = { uTime: { value: 0 }, uJelly: { value: 0 }, uPoke: { value: new THREE.Vector2() }, uSquash: { value: 0 }, uRot: { value: 0 }, uDark: { value: 1 },
+    uA: { value: new THREE.Color('#5CE1E6') }, uB: { value: new THREE.Color('#8B7CFF') }, uC: { value: new THREE.Color('#FF7AC6') } };
+  const jMat = new THREE.ShaderMaterial({
+    uniforms: jU, transparent: true, depthWrite: false, depthTest: false,
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+    fragmentShader: `
+      precision highp float;
+      varying vec2 vUv;
+      uniform float uTime, uJelly, uSquash, uRot, uDark; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
+      mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
+      float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
+      float sdEll(vec3 p, vec3 r){ float k0 = length(p / r); float k1 = length(p / (r * r)); return k0 * (k0 - 1.) / k1; }
+      float sdTorus(vec3 p, vec2 t){ vec2 q = vec2(length(p.xz) - t.x, p.y); return length(q) - t.y; }
+      float map(vec3 p){
+        float w = smoothstep(-.8, .8, p.y);
+        p.xy -= uPoke * w * w;
+        p.y /= (1. - uSquash); p.xz /= (1. + uSquash * .6);
+        p.xz = rot(uRot) * p.xz;
+        p += .03 * sin(p.yzx * 7. + uTime * vec3(1.9, 1.4, 2.1)) + .018 * sin(p.zxy * 13. - uTime * 2.3);
+        float head = length(p - vec3(0., .43, 0.)) - .235;
+        float body = sdEll(p - vec3(0., -.36, 0.), vec3(.46, .36, .33));
+        body = max(body, -(p.y + .68));
+        float d = smin(head, body, .09);
+        vec3 tp = p - vec3(0., .45, 0.); tp.yz = rot(.42) * tp.yz; tp.xy = rot(-.22 + .1 * sin(uTime * .8)) * tp.xy;
+        d = smin(d, sdTorus(tp, vec2(.38, .022)), .04);
+        return d;
+      }
+      vec3 nrm(vec3 p){ vec2 e = vec2(.0025, 0.); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
+      void main(){
+        vec2 uv = vUv * 2. - 1.;
+        vec3 ro = vec3(0., 0., 2.6), rd = normalize(vec3(uv, -2.6));
+        float t = 1.4, d = 1., glow = 0.; bool hit = false;
+        for (int i = 0; i < 72; i++){
+          vec3 p = ro + rd * t; d = map(p);
+          glow += exp(-max(d, 0.) * 11.) * .022;
+          if (d < .0015){ hit = true; break; }
+          t += d * .9; if (t > 4.) break;
+        }
+        float hue = uv.y * .9 + uTime * .12;
+        vec3 grad = mix(mix(uA, uB, smoothstep(-.6, .5, sin(hue * 3.1))), uC, smoothstep(.2, 1., sin(hue * 2.3 + 1.7)) * .7);
+        vec3 col; float a;
+        if (hit){
+          vec3 p = ro + rd * t, n = nrm(p), v = -rd;
+          vec3 L = normalize(vec3(.45, .75, .6)), L2 = normalize(vec3(-.7, -.2, .5));
+          float fres = pow(1. - max(dot(n, v), 0.), 2.4);
+          float irid = dot(n, vec3(.35, .6, .25)) * 2.2 + uTime * .18 + p.y * 1.5;
+          vec3 c = mix(mix(uA, uB, .5 + .5 * sin(irid)), uC, .5 + .5 * sin(irid * .7 + 2.));
+          float dif = .5 + .5 * dot(n, L);
+          // fake thickness: probe inside along the view ray
+          float th = 0.; for (int k = 1; k < 5; k++){ th += clamp(-map(p + rd * float(k) * .07), 0., .2); }
+          float core = clamp(th * 2.2, 0., 1.);
+          float spec = pow(max(dot(reflect(-L, n), v), 0.), 48.) * 1.2 + pow(max(dot(reflect(-L2, n), v), 0.), 20.) * .25;
+          col = c * (.28 + .5 * dif) * (.55 + .7 * core) + mix(c, vec3(1.), .45) * fres * 1.3 + vec3(spec);
+          a = clamp(.38 + core * .35 + fres * .6 + spec, 0., 1.);
+        } else {
+          col = grad * (1. + uDark * .4);
+          a = clamp(glow * (.55 + uDark * .65), 0., .85);
+        }
+        gl_FragColor = vec4(col, a * clamp(uJelly, 0., 1.));
+      }`
+  });
+  const jelly = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), jMat);
+  jelly.renderOrder = 2; jelly.visible = false; scene.add(jelly);
+  const jPos = () => isMobile ? [0, 1.35, 2.6] : [2.25, 0.15, 3.6];
+  const jS = { px: 0, py: 0, vx: 0, vy: 0, sq: 0, sv: 0, lx: null, ly: null };
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   addEventListener('pointermove', e => {
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -277,7 +343,7 @@ function initGL() {
   gsap.ticker.add(() => {
     if (!visible) return;
     const t = (performance.now() - t0) / 1000;
-    uniforms.uTime.value = reduce ? 0 : t; uniforms.uMorph.value = state.morph; uniforms.uAlpha.value = state.alpha;
+    uniforms.uTime.value = reduce ? 0 : t; uniforms.uMorph.value = state.morph; uniforms.uAlpha.value = state.alpha * (1 - Math.min(state.jelly, 1));
     group.position.set(state.x, state.y, 0); group.scale.setScalar(state.scale);
     const mm4 = ((state.morph % 4) + 4) % 4, logoW = Math.max(0, 1 - Math.min(mm4, 4 - mm4));
     const sway = (reduce ? 0 : Math.sin(t * 0.5) * 0.28) + ptr.x * 0.45;
@@ -286,6 +352,23 @@ function initGL() {
     rotY += (1 - logoW) * ((reduce ? 0 : 0.0014) + dS * 0.0009);
     group.rotation.y = rotY;
     group.rotation.x = (Math.sin(t * 0.2) * 0.08) * (1 - logoW) + (-ptr.y * 0.3) * logoW;
+    // jelly: springy poke from the pointer, squash from scroll speed
+    jelly.visible = state.jelly > 0.002;
+    if (jelly.visible) {
+      const [jx, jy, js] = jPos();
+      const sc = js * (0.55 + 0.45 * state.jelly);
+      jelly.position.set(jx, jy, 0.4); jelly.scale.set(sc, sc, 1);
+      const mx = state.mouse.x, my = state.mouse.y;
+      if (jS.lx !== null && Math.hypot(mx - jx, my - jy) < js * 0.45) { jS.vx += (mx - jS.lx) * 0.9 / sc * 2; jS.vy += (my - jS.ly) * 0.9 / sc * 2; }
+      jS.lx = mx; jS.ly = my;
+      jS.vx += -jS.px * 0.09; jS.vy += -jS.py * 0.09; jS.vx *= 0.86; jS.vy *= 0.86; jS.px += jS.vx; jS.py += jS.vy;
+      jS.px = Math.max(-0.35, Math.min(0.35, jS.px)); jS.py = Math.max(-0.35, Math.min(0.35, jS.py));
+      jS.sv += Math.max(-0.02, Math.min(0.02, dS * 0.0006)) - jS.sq * 0.08; jS.sv *= 0.85; jS.sq += jS.sv;
+      jS.sq = Math.max(-0.25, Math.min(0.25, jS.sq));
+      jU.uTime.value = reduce ? 0 : t; jU.uJelly.value = state.jelly * (isMobile ? 0.7 : 1); jU.uPoke.value.set(jS.px + (reduce ? 0 : Math.sin(t * 1.3) * 0.02), jS.py);
+      jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.025); jU.uRot.value = (reduce ? 0 : t * 0.35) + ptr.x * 0.7;
+      jU.uDark.value = document.documentElement.dataset.yt === 'light' ? 0 : 1;
+    }
     renderer.render(scene, camera);
   });
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; });
@@ -571,3 +654,7 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
   // the alt (dark-on-light) sections flip the navigator's colours
   ScrollTrigger.create({ trigger: '.services', start: 'top 50%', endTrigger: '.work', end: 'bottom 50%', onToggle: s => nav.classList.toggle('alt', s.isActive) });
 }
+
+/* ---------- v8: jelly figure in the automation section ---------- */
+ScrollTrigger.create({ trigger: '.intel', start: 'top 55%', end: 'bottom 45%',
+  onToggle: s => gsap.to(state, s.isActive ? { jelly: 1, duration: reduce ? 0 : 1.8, ease: 'elastic.out(1, 0.4)', overwrite: 'auto' } : { jelly: 0, duration: reduce ? 0 : 0.6, ease: 'power2.in', overwrite: 'auto' }) });
