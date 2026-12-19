@@ -140,6 +140,39 @@ $$('.magnetic').forEach(el => {
 /* ---------- WebGL particle field ---------- */
 const state = { jelly: 0, tIn: 0, tOut: 0, card: 0, morph: 0, x: isMobile ? 0 : 2.15, y: isMobile ? 1.25 : 0.05, scale: isMobile ? 0.58 : 0.92, mouse: new THREE.Vector3(9, 9, 0), alpha: 1 };
 const shapeNames = ['YugONE mark', 'Neuron', 'AI agent', 'Network', 'YugONE mark'];
+/* ---------- eras of technology (hero) ---------- */
+const ERAS = [
+  { s: 7, ic: 'cog', y: '1760s', w: '1760', n: 'Steam', t: 'Machines replaced muscle.' },
+  { s: 6, ic: 'lightbulb', y: '1880s', w: '1880', n: 'Electricity', t: 'Power reached every street.' },
+  { s: 13, ic: 'monitor', y: '1950s', w: '1950', n: 'Computers', t: 'Machines learned to calculate.' },
+  { s: 14, ic: 'globe', y: '1990s', w: '1990', n: 'Internet', t: 'Every business got an address.' },
+  { s: 15, ic: 'smartphone', y: '2007', w: '2007', n: 'Mobile', t: 'The world moved into our pockets.' },
+  { s: 12, ic: 'bot', y: 'Now', w: 'NOW', n: 'Intelligence', t: 'Software that listens, decides and acts.' }
+];
+let eraHook = null;
+const eraUI = { cur: -1 };
+$('#erasRail').innerHTML = ERAS.map((e, i) => `<li><button type="button" data-era="${i}" aria-pressed="false" aria-label="${e.y}: ${e.n}">${icon(e.ic)}<b>${e.y}</b><span>${e.n}</span></button></li>`).join('');
+function showEra(i) {
+  if (eraUI.cur === i) return;
+  const first = eraUI.cur < 0; eraUI.cur = i; const e = ERAS[i];
+  $$('#erasRail button').forEach((b, k) => { b.classList.toggle('on', k === i); b.classList.toggle('past', k < i); b.setAttribute('aria-pressed', String(k === i)); });
+  $('#eraFill').style.transform = `scaleX(${i / (ERAS.length - 1)})`;
+  const cap = $('#eraCap'), yr = $('#eraYear');
+  cap.innerHTML = `<b>${i === ERAS.length - 1 ? 'Now · Era One' : 'The ' + e.y}</b><span>${e.n}</span><em>${e.t}</em>`;
+  yr.textContent = e.w;
+  if (!first && !reduce) {
+    gsap.fromTo(cap.children, { y: 12, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, duration: 0.55, ease: 'power3.out', overwrite: true });
+    gsap.fromTo(yr, { yPercent: 18, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.8, ease: 'expo.out', overwrite: true });
+  }
+}
+showEra(ERAS.length - 1);
+$$('#erasRail button').forEach((b, i) => {
+  b.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') eraHook ? eraHook(i, 'enter') : showEra(i); });
+  b.addEventListener('click', e => { eraHook ? eraHook(i, e.pointerType === 'mouse' ? 'enter' : 'tap') : showEra(i); });
+  b.addEventListener('focus', () => { eraHook ? eraHook(i, 'enter') : showEra(i); });
+});
+$('#erasRail').addEventListener('pointerleave', () => { eraHook ? eraHook(-1, 'leave') : showEra(ERAS.length - 1); });
+
 let gl = null;
 try { gl = initGL(); } catch (err) { console.warn('WebGL off', err); $('#gl').style.display = 'none'; }
 
@@ -216,7 +249,7 @@ function initGL() {
   const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 50); camera.position.z = 6.4;
   const uniforms = { uIntro: { value: 0 }, uBase: { value: new THREE.Color(cssVar('--p-base', '#16181D')) }, uHot: { value: new THREE.Color(cssVar('--p-hot', '#0B9AA1')) } };
   const jU = { uTime: { value: 0 }, uJelly: { value: 0 }, uIntro: uniforms.uIntro, uPoke: { value: new THREE.Vector2() }, uSquash: { value: 0 }, uRot: { value: 0 }, uPitch: { value: 0 }, uDark: { value: 0 },
-    uSA: { value: 8 }, uSB: { value: 8 }, uMix: { value: 0 }, uWob: { value: 0 },
+    uSA: { value: 12 }, uSB: { value: 12 }, uMix: { value: 0 }, uWob: { value: 0 }, uArm: { value: 0 },
     uA: uniforms.uHot, uB: uniforms.uBase, uC: { value: new THREE.Color(cssVar('--bg', '#EEF1F5')) } };
   const mat = new THREE.ShaderMaterial({
     uniforms: jU, transparent: true, depthWrite: false, depthTest: false,
@@ -224,7 +257,7 @@ function initGL() {
     fragmentShader: `
       precision highp float;
       varying vec2 vUv;
-      uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
+      uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob, uArm; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
       mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
       float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
       float smax(float a, float b, float k){ return -smin(-a, -b, k); }
@@ -233,6 +266,18 @@ function initGL() {
       float sdRCyl(vec3 p, float r, float h, float rr){ vec2 d = vec2(length(p.xz) - r + rr, abs(p.y) - h + rr); return min(max(d.x, d.y), 0.) + length(max(d, 0.)) - rr; }
       float keystone(vec3 p){ vec3 q = p - vec3(0., -.41, 0.); q.xy = rot(.785398) * q.xy; return sdRBox(q, vec3(.07, .07, .062), .022); }
       float eyeD(vec3 p){ float bl = mix(1., .15, step(.965, fract(uTime * .31))); vec3 q = p - vec3(0., .21, .2); q.x = abs(q.x) - .1; q.y /= bl; return (length(q) - .055) * bl; }
+      // glowing parts: computer screen, the data packet on the globe's orbit, the phone screen
+      float screenD(float id, vec3 p){
+        if (id < 13.5) return sdRBox(p - vec3(0., .12, .215), vec3(.345, .235, .02), .05);
+        if (id < 14.5) { vec3 o = p; o.yz = rot(.5) * o.yz; o.xy = rot(-.3) * o.xy; float a = uTime * 1.4; return length(o - vec3(cos(a) * .56, 0., sin(a) * .56)) - .055; }
+        vec3 q = p; q.xy = rot(-.1) * q.xy; return sdRBox(q - vec3(0., .01, .052), vec3(.215, .405, .012), .04);
+      }
+      float accD(float id, vec3 p){
+        if (id > 7.5 && id < 8.5) return keystone(p);
+        if (id > 11.5 && id < 12.5) return eyeD(p);
+        if (id > 12.5) return screenD(id, p);
+        return 9.;
+      }
       float shape(float id, vec3 p){
         float d = 1.;
         if (id < .5) { // chat bubble (WhatsApp)
@@ -311,16 +356,38 @@ function initGL() {
           l = min(l, sdCap(p, vec3(0.), n2, .026)); l = min(l, sdCap(p, vec3(0.), n3, .026)); l = min(l, sdCap(p, vec3(0.), n4, .026));
           l = min(l, sdCap(p, n1, n5, .02)); l = min(l, sdCap(p, n2, n5, .02)); l = min(l, sdCap(p, n3, n4, .02)); l = min(l, sdCap(p, n1, n3, .02));
           d = smin(d, l, .05);
-        } else { // little robot
+        } else if (id < 12.5) { // little robot (the AI era, and the hero's default)
           float head = sdRBox(p - vec3(0., .2, 0.), vec3(.34, .25, .26), .14);
           head = smax(head, -sdRBox(p - vec3(0., .2, .25), vec3(.25, .12, .06), .07), .02);
           d = min(head, eyeD(p));
           d = smin(d, sdCap(p, vec3(0., .44, 0.), vec3(0., .58, 0.), .022), .03);
           d = smin(d, length(p - vec3(0., .62, 0.)) - .05, .02);
           d = smin(d, sdRBox(p - vec3(0., -.27, 0.), vec3(.2, .16, .16), .1), .06);
-          float sw = sin(uTime * 2.6) * .08;
-          d = smin(d, sdCap(p, vec3(-.22, -.2, 0.), vec3(-.36, -.42 + sw, .04), .045), .04);
-          d = smin(d, sdCap(p, vec3(.22, -.2, 0.), vec3(.36, -.42 - sw, .04), .045), .04);
+          float sw = sin(uTime * 2.6) * .08 + uArm * .3;
+          d = smin(d, sdCap(p, vec3(-.22, -.2, 0.), vec3(-.36 - uArm * .12, -.42 + sw, .04), .045), .04);
+          d = smin(d, sdCap(p, vec3(.22, -.2, 0.), vec3(.36, -.42 - sin(uTime * 2.6) * .08, .04), .045), .04);
+        } else if (id < 13.5) { // computer (1950s)
+          d = sdRBox(p - vec3(0., .1, 0.), vec3(.48, .36, .26), .1);
+          d = smax(d, -sdRBox(p - vec3(0., .12, .27), vec3(.36, .25, .07), .06), .02);
+          d = min(d, screenD(13., p));
+          d = smin(d, sdRBox(p - vec3(0., -.33, -.02), vec3(.09, .1, .08), .03), .04);
+          d = smin(d, sdRBox(p - vec3(0., -.45, .02), vec3(.32, .035, .19), .03), .04);
+        } else if (id < 14.5) { // globe (internet, 1990s)
+          vec3 q = p; q.xz = rot(uTime * .5) * q.xz;
+          d = length(q) - .38;
+          float g = abs(q.y) - .012;
+          g = min(g, abs(abs(q.y) - .2) - .012);
+          g = min(g, abs(q.x) - .012); g = min(g, abs(dot(q.xz, vec2(.5, .866))) - .012); g = min(g, abs(dot(q.xz, vec2(-.5, .866))) - .012);
+          d = smax(d, -max(g, .33 - length(q)), .012);
+          vec3 o = p; o.yz = rot(.5) * o.yz; o.xy = rot(-.3) * o.xy;
+          d = min(d, length(vec2(length(o.xz) - .56, o.y)) - .02);
+          d = min(d, screenD(14., p));
+        } else { // phone (mobile, 2007)
+          vec3 q = p; q.xy = rot(-.1) * q.xy;
+          d = sdRBox(q, vec3(.27, .5, .07), .08);
+          d = smax(d, -sdRBox(q - vec3(0., .01, .075), vec3(.22, .41, .03), .045), .015);
+          d = min(d, screenD(15., p));
+          d = smax(d, -(length(q - vec3(0., .455, .07)) - .018), .008);
         }
         return d;
       }
@@ -336,17 +403,11 @@ function initGL() {
         d += (1. - uIntro) * (.3 + .16 * sin(p.x * 9. + uTime) * sin(p.y * 8. - uTime * 1.3) * sin(p.z * 7. + uTime * .7));
         return d;
       }
-      float keyAt(vec3 p){
+      vec3 xf(vec3 p){
         float w = smoothstep(-.8, .8, p.y);
         p.xy -= uPoke * w * w; p.y /= (1. - uSquash); p.xz /= (1. + uSquash * .6);
         p.yz = rot(uPitch) * p.yz; p.xz = rot(uRot) * p.xz;
-        return keystone(p);
-      }
-      float eyesAt(vec3 p){
-        float w = smoothstep(-.8, .8, p.y);
-        p.xy -= uPoke * w * w; p.y /= (1. - uSquash); p.xz /= (1. + uSquash * .6);
-        p.yz = rot(uPitch) * p.yz; p.xz = rot(uRot) * p.xz;
-        return eyeD(p);
+        return p;
       }
       vec3 nrm(vec3 p){ vec2 e = vec2(.002, 0.); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
       vec3 env(vec3 r){
@@ -384,11 +445,10 @@ function initGL() {
           float spec = pow(max(dot(r, L1), 0.), 160.) * 1.6 + pow(max(dot(r, L2), 0.), 70.) * .45;
           col = mix(body * mix(1.25, 1., uDark), refl, fres * .85) + vec3(spec);
           a = clamp(mix(.8, .5, uDark) + th * 1.1 + fres * .55 + spec, 0., 1.);
-          float wl = clamp((uSA > 7.5 && uSA < 8.5 ? 1. - uMix : 0.) + (uSB > 7.5 && uSB < 8.5 ? uMix : 0.), 0., 1.);
-          float wr = clamp((uSA > 11.5 ? 1. - uMix : 0.) + (uSB > 11.5 ? uMix : 0.), 0., 1.);
+          vec3 px = xf(p); float wA = clamp(1. - uMix, 0., 1.), wB = clamp(uMix, 0., 1.);
           float kk = 0.;
-          if (wl > .01) kk += smoothstep(.03, .0, keyAt(p)) * wl;
-          if (wr > .01) kk += smoothstep(.03, .0, eyesAt(p)) * wr;
+          if (wA > .01) kk += smoothstep(.03, .0, accD(uSA, px)) * wA;
+          if (wB > .01) kk += smoothstep(.03, .0, accD(uSB, px)) * wB;
           if (kk > .001) { col = mix(col, mix(uA * 1.2, vec3(1.), .18 + .12 * (1. - uDark)) + vec3(spec) + uA * fres * .5, clamp(kk, 0., 1.)); a = max(a, kk); }
         } else {
           col = uA * (1. + uDark * .3);
@@ -422,7 +482,7 @@ function initGL() {
   addEventListener('pointerup', () => { orbit.drag = null; document.documentElement.classList.remove('grabbing'); });
 
   /* shape morphing: scenes and cards set a target; we blend from the current shape to it */
-  const sh = { cur: 8, target: 8, mix: 0, tw: null };
+  const sh = { cur: 12, target: 12, mix: 0, tw: null };
   const goShape = id => {
     if (id === sh.target) return;
     if (sh.tw) { sh.tw.kill(); sh.cur = sh.mix > 0.5 ? sh.target : sh.cur; }
@@ -430,61 +490,157 @@ function initGL() {
     sh.tw = gsap.to(sh, { mix: 1, duration: reduce ? 0 : 1.8, ease: 'elastic.out(1, 0.42)', onComplete: () => { sh.cur = id; sh.mix = 0; sh.tw = null; } });
     jS.sv += 0.045;
   };
-  /* hero character: hover changes its form, a click squishes it, and if you stay on the hero it wakes up as a robot and wanders around */
-  const hero = { frame: 0, chars: null, wave: 0, over: false, idx: -1, idleT: performance.now() + 4500, roaming: false, rx: 0, ry: 0, rs: 1, override: null, leaveT: 0, react: 0, tl: null, face: 0 };
-  const heroShapes = [12, 0, 7, 6, 9, 11];
+  /* hero: a tiny robot plays with the page (tips a letter over, kicks the era chips, tilts the clock, sits on "One"),
+     and every so often walks back to the middle and morphs through the eras of technology */
+  const ROBOT_S = isMobile ? 0.6 : 0.44, SHOW_S = isMobile ? 0.76 : 0.78;
+  const homeY = () => (isMobile ? -0.91 : 0);
+  const hero = { mode: 'init', run: 0, shape: 12, rx: 0, ry: homeY(), rs: ROBOT_S, hy: 0, arm: 0, face: 0, walking: false, busy: false, over: false, hopT: 0, vx: 0, pfx: null, lean: 0, chars: null, frame: 0, touched: new Set() };
   const onHero = () => sy < innerHeight * 0.45 && state.morph < 0.5;
   const HH = () => Math.tan(21 * Math.PI / 180) * 6.0;
   const toWorld = (sx, sy) => { const h = HH(), w = h * innerWidth / innerHeight; return [(sx / innerWidth * 2 - 1) * w, -(sy / innerHeight * 2 - 1) * h]; };
   const toScreen = (wx, wy) => { const h = HH(), w = h * innerWidth / innerHeight; return [(wx / w + 1) / 2 * innerWidth, (1 - wy / h) / 2 * innerHeight]; };
-  const ROAM_S = 0.5;
-  const spots = () => {
-    const one = $('.hero-title .serif'), rot = $('.hero-title .rot'), side = $('.hero-side');
-    const r1 = one.getBoundingClientRect(), r2 = rot.getBoundingClientRect(), r3 = side.getBoundingClientRect();
-    const half = S() * ROAM_S / 2;
-    const minX = innerWidth * 0.5;
-    const list = [
-      { act: 'sit', sx: r1.right - r1.width * 0.22, sy: r1.top + r1.height * 0.22, lift: 0.38 * half },
-      { act: 'lean', sx: Math.max(minX, r1.right + 70), sy: r1.top + r1.height * 0.55, lift: 0 },
-      { act: 'nudge', sx: Math.max(minX, r2.right + 80), sy: r2.top + r2.height * 0.45, lift: 0 },
-      { act: 'hop', sx: Math.max(minX, r3.left + r3.width * 0.4), sy: r3.top - 70, lift: 0 },
-      { act: 'wave', sx: innerWidth * 0.8, sy: innerHeight * 0.3, lift: 0 }
-    ];
-    return list.map(o => { const [wx, wy] = toWorld(o.sx, o.sy); return { act: o.act, x: wx, y: wy + o.lift }; });
+  const ppw = () => innerHeight / (2 * HH());                 // screen pixels per world unit
+  const unitPx = (rs = ROBOT_S) => S() * rs / 2 * ppw();       // screen pixels per shape unit (robot is ~1.1 units tall)
+  const wait = s => new Promise(r => gsap.delayedCall(s, r));
+  const to = (o, v) => new Promise(r => gsap.to(o, { ...v, onComplete: r }));
+  const alive = tok => tok === hero.run && hero.mode === 'on';
+  const touch = (...els) => els.forEach(el => el && hero.touched.add(el));
+  const restore = (dur = 0.6) => { if (hero.touched.size) gsap.to([...hero.touched], { x: 0, y: 0, rotation: 0, scaleX: 1, scaleY: 1, duration: dur, ease: 'power3.out', overwrite: true }); hero.touched.clear(); };
+  function walkTo(sx, sy, tok, rs = ROBOT_S) {
+    const m = unitPx(rs) * 0.5 + 6;   // keep the whole figure on screen
+    sx = Math.max(m, Math.min(innerWidth - m - (isMobile ? 0 : 60), sx)); sy = Math.max(m + 60, Math.min(innerHeight - m, sy));
+    const [wx, wy] = toWorld(sx, sy), tx = wx - state.x, ty = wy - state.y;
+    const dist = Math.hypot(tx - hero.rx, ty - hero.ry);
+    hero.walking = dist > 0.05;
+    return to(hero, { rx: tx, ry: ty, rs, duration: Math.min(2.4, 0.6 + dist * 0.5), ease: 'sine.inOut' }).then(() => { hero.walking = false; });
+  }
+  const homeXY = () => toScreen(state.x, state.y + homeY());
+  const scramble = el => { if (!el) return; const orig = el.textContent, g = '01#%&?<>/'; let n = 0; const id = setInterval(() => { el.textContent = orig.replace(/[0-9]/g, () => g[Math.floor(Math.random() * g.length)]); if (++n > 9) { clearInterval(id); el.textContent = orig; } }, 70); };
+  const ACTS = {
+    async tip(tok) {          // punches the "e" of One so it tips over onto the "n", then puts it back
+      const cs = $$('.hero-title .serif .ch'), e = cs[cs.length - 1], n = cs[cs.length - 2]; if (!e) return;
+      const r = e.getBoundingClientRect(), u = unitPx();
+      await walkTo(r.right + u * 0.5, r.top + r.height * 0.6, tok); if (!alive(tok)) return;
+      await to(hero, { rx: hero.rx + 0.14, arm: 1, duration: 0.4, ease: 'power2.out' }); if (!alive(tok)) return;
+      await to(hero, { rx: hero.rx - 0.24, duration: 0.13, ease: 'power3.in' }); if (!alive(tok)) return;
+      jS.vx += 0.14; jS.sv += 0.05; touch(e, n);
+      gsap.to(e, { rotation: -24, transformOrigin: '0% 100%', duration: 0.6, ease: 'bounce.out' });
+      gsap.to(n, { rotation: -5, transformOrigin: '0% 100%', duration: 0.6, delay: 0.1, ease: 'elastic.out(1, 0.4)' });
+      await to(hero, { arm: 0, rx: hero.rx + 0.12, duration: 0.6, ease: 'power2.out' });
+      await wait(2); if (!alive(tok)) return;
+      await to(hero, { rx: hero.rx - 0.1, arm: 0.8, duration: 0.35, ease: 'power2.out' }); if (!alive(tok)) return;   // oops, fix it
+      gsap.to([e, n], { rotation: 0, duration: 1.3, ease: 'elastic.out(1.1, 0.35)' }); hero.touched.delete(e); hero.touched.delete(n);
+      await to(hero, { arm: 0, rx: hero.rx + 0.1, duration: 0.45, ease: 'power2.out' });
+    },
+    async kick(tok) {         // jumps up and headbutts an era chip, which is left hanging crooked for a moment
+      const bs = $$('#eras button').filter(b => { const r = b.getBoundingClientRect(); return r.width && r.left > innerWidth * (isMobile ? 0.2 : 0.42); });
+      const b = bs[Math.floor(Math.random() * bs.length)]; if (!b) return;
+      const r = b.getBoundingClientRect(), u = unitPx();
+      await walkTo(r.left + r.width / 2, r.bottom + u * 0.95, tok); if (!alive(tok)) return;
+      await to(hero, { hy: 0.06, duration: 0.18, ease: 'power1.in' });
+      await to(hero, { hy: 0.32 * u / 160, duration: 0.2, ease: 'power2.out' }); if (!alive(tok)) return;
+      touch(b); jS.sv += 0.09; jS.vy -= 0.06;
+      const dir = Math.random() < 0.5 ? -1 : 1;
+      gsap.timeline().to(b, { y: -24, rotation: 26 * dir, duration: 0.28, ease: 'power2.out' }).to(b, { y: 5, rotation: 11 * dir, duration: 0.9, ease: 'bounce.out' });
+      await to(hero, { hy: 0, duration: 0.6, ease: 'bounce.out' }); if (!alive(tok)) return;
+      await wait(1.6); if (!alive(tok)) return;
+      gsap.to(b, { y: 0, rotation: 0, duration: 1.1, ease: 'elastic.out(1, 0.4)' }); hero.touched.delete(b);
+      await wait(0.3);
+    },
+    async clock(tok) {        // lands on the clock, which tilts and glitches
+      const c = $('.clock'); if (!c) return;
+      const r = c.getBoundingClientRect(), u = unitPx();
+      const cx = r.left + r.width * 0.5, land = r.top - u * 0.47;
+      await walkTo(cx, land - 60, tok); if (!alive(tok)) return;
+      await to(hero, { ry: hero.ry - 60 / ppw(), duration: 0.32, ease: 'power2.in' }); if (!alive(tok)) return;
+      touch(c); jS.sv += 0.12;
+      gsap.timeline().to(c, { rotation: 13, y: 5, transformOrigin: '0% 100%', duration: 0.22, ease: 'power2.out' }).to(c, { rotation: 0, y: 0, duration: 1.9, ease: 'elastic.out(1.2, 0.25)' });
+      scramble($('#clock'));
+      await to(hero, { arm: 1, duration: 0.35, ease: 'power2.out' });
+      await to(hero, { arm: 0.25, duration: 0.3, repeat: 3, yoyo: true, ease: 'sine.inOut' }); if (!alive(tok)) return;
+      await to(hero, { arm: 0, duration: 0.3 });
+      hero.touched.delete(c);
+    },
+    async sit(tok) {          // drops onto the "O" of One and squashes it
+      const o = $$('.hero-title .serif .ch')[0]; if (!o) return;
+      const r = o.getBoundingClientRect(), u = unitPx();
+      const top = r.top + r.height * 0.2, cx = r.left + r.width * 0.5;
+      await walkTo(cx, top - u * 0.45 - 70, tok); if (!alive(tok)) return;
+      await to(hero, { ry: hero.ry - 70 / ppw(), duration: 0.3, ease: 'power2.in' }); if (!alive(tok)) return;
+      touch(o); jS.sv += 0.14;
+      gsap.timeline().to(o, { scaleY: 0.86, scaleX: 1.05, transformOrigin: '50% 100%', duration: 0.16, ease: 'power2.out' }).to(o, { scaleY: 1, scaleX: 1, duration: 1.3, ease: 'elastic.out(1.2, 0.3)' });
+      await wait(0.5); if (!alive(tok)) return;
+      await to(hero, { arm: 1, duration: 0.35 });
+      await to(hero, { arm: 0.3, duration: 0.28, repeat: 3, yoyo: true, ease: 'sine.inOut' }); if (!alive(tok)) return;
+      await to(hero, { arm: 0, duration: 0.3 });
+      hero.touched.delete(o);
+    },
+    async pull(tok) {         // grabs the rotating word and drags it, then lets go so it springs back
+      const w = $('.hero-title .rot'); if (!w) return;
+      const r = w.getBoundingClientRect(), u = unitPx();
+      await walkTo(r.right + u * 0.42, r.top + r.height * 0.45, tok); if (!alive(tok)) return;
+      await to(hero, { arm: 1, duration: 0.3, ease: 'power2.out' }); if (!alive(tok)) return;
+      touch(w);
+      gsap.to(w, { x: 38, rotation: 3, duration: 0.8, ease: 'power2.inOut' });
+      await to(hero, { rx: hero.rx + 38 / ppw(), duration: 0.8, ease: 'power2.inOut' }); if (!alive(tok)) return;
+      await wait(0.3); if (!alive(tok)) return;
+      gsap.to(w, { x: 0, rotation: 0, duration: 1.3, ease: 'elastic.out(1.2, 0.3)' }); hero.touched.delete(w);
+      jS.vx += 0.16; jS.sv += 0.06;
+      await to(hero, { arm: 0, rx: hero.rx + 0.16, duration: 0.45, ease: 'power2.out' });
+    }
   };
-  const charsOne = () => $$('.hero-title .serif .ch');
-  const styleTween = (els, prop, from, to, dur, ease) => { const o = { v: from }; gsap.to(o, { v: to, duration: dur, ease, onUpdate: () => els.forEach(el => { el.style[prop] = prop === 'scale' ? `1 ${o.v}` : `${o.v}px 0px`; }) }); };
-  function act(name) {
-    if (!hero.roaming) return;
-    if (name === 'sit') { jS.sv += 0.09; const cs = charsOne(); cs.forEach(c => { c.style.transformOrigin = '50% 100%'; }); styleTween(cs, 'scale', 0.8, 1, 1.4, 'elastic.out(1.2, 0.35)'); }
-    else if (name === 'nudge') { jS.vx -= 0.1; styleTween([$('.hero-title .rot')], 'translate', 18, 0, 1.4, 'elastic.out(1, 0.35)'); }
-    else if (name === 'hop') { gsap.to(hero, { ry: hero.ry + 0.35, duration: 0.32, ease: 'power2.out', yoyo: true, repeat: 1 }); jS.sv -= 0.05; }
-    else if (name === 'lean') { jS.vx -= 0.12; }
-    else { hero.wave = performance.now(); jS.vy += 0.1; }
+  function setEra(i) { hero.shape = ERAS[i].s; showEra(i); jS.sv += 0.04; }
+  async function eraShow(tok) {
+    const [hx, hy] = homeXY();
+    await walkTo(hx, hy, tok, SHOW_S); if (!alive(tok)) return;
+    for (let i = 0; i < ERAS.length; i++) { setEra(i); await wait(i === ERAS.length - 1 ? 1.2 : 1.7); if (!alive(tok)) return; }
+    await to(hero, { rs: ROBOT_S, duration: 0.9, ease: 'back.out(2)' });
   }
-  let lastSpot = -1;
-  function roamLeg() {
-    if (!hero.roaming) return;
-    const sp = spots(); let k; do { k = Math.floor(Math.random() * sp.length); } while (k === lastSpot); lastSpot = k;
-    const p = sp[k], fx0 = state.x + hero.rx, fy0 = state.y + hero.ry;
-    const dist = Math.hypot(p.x - fx0, p.y - fy0);
-    hero.tl = gsap.to(hero, { rx: p.x - state.x, ry: p.y - state.y, rs: ROAM_S, duration: Math.min(3, 1.2 + dist * 0.45), ease: 'power2.inOut',
-      onComplete: () => { act(p.act); gsap.delayedCall(2 + Math.random() * 1.5, roamLeg); } });
+  async function loop(tok, first) {
+    await wait(0.6); if (!alive(tok)) return;
+    const names = Object.keys(ACTS); let last = '', plays = first;
+    while (alive(tok)) {
+      for (const a of plays) {
+        hero.busy = true; await ACTS[a](tok); hero.busy = false; if (!alive(tok)) return;
+        await wait(0.6 + Math.random() * 0.7); if (!alive(tok)) return;
+      }
+      await eraShow(tok); if (!alive(tok)) return;
+      await wait(1);
+      plays = []; while (plays.length < 2) { const a = names[Math.floor(Math.random() * names.length)]; if (a !== last) { plays.push(a); last = a; } }
+    }
   }
-  function wake() { hero.roaming = true; hero.override = 12; roamLeg(); }
-  function sleep() {
-    if (!hero.roaming) return;
-    hero.roaming = false; if (hero.tl) hero.tl.kill(); gsap.killTweensOf(roamLeg);
-    gsap.to(hero, { rx: 0, ry: 0, rs: 1, duration: 1.6, ease: 'elastic.out(1, 0.55)' });
-    hero.override = null; jS.sv += 0.06;
+  function startHero(first = ['tip']) {
+    hero.mode = 'on'; hero.run++; hero.shape = 12; showEra(ERAS.length - 1);
+    gsap.to(hero, { rx: 0, ry: homeY(), rs: ROBOT_S, duration: 1.1, ease: 'elastic.out(1, 0.6)', overwrite: true });
+    if (!reduce) loop(hero.run, first);
   }
-  const activity = () => { hero.idleT = performance.now(); sleep(); };
-  ['scroll', 'wheel', 'keydown', 'touchstart'].forEach(ev => addEventListener(ev, activity, { passive: true }));
-  addEventListener('pointerdown', e => {
-    const S0 = S() * hero.rs;
-    if (Math.hypot(state.mouse.x - state.x - hero.rx, state.mouse.y - state.y - hero.ry) > S0 * 0.32) { activity(); return; }
-    hero.idleT = performance.now(); jS.sv += 0.1; jS.vy += 0.08;
-    if (onHero() || hero.roaming) { hero.idx = (hero.idx + 1) % heroShapes.length; hero.override = heroShapes[hero.idx]; hero.react = performance.now(); }
+  function resetHero(instant) {
+    hero.mode = 'off'; hero.run++; gsap.killTweensOf(hero); restore(0.5);
+    Object.assign(hero, { walking: false, busy: false, arm: 0, hy: 0, shape: 12 }); showEra(ERAS.length - 1);
+    if (instant) Object.assign(hero, { rx: 0, ry: 0, rs: 1 });
+    else gsap.to(hero, { rx: 0, ry: 0, rs: 1, duration: 1.1, ease: 'power3.inOut' });
+  }
+  function interrupt() { hero.run++; gsap.killTweensOf(hero); restore(0.5); Object.assign(hero, { walking: false, busy: false, arm: 0, hy: 0 }); return hero.run; }
+  const hop = () => { if (hero.busy) return; gsap.to(hero, { hy: 0.22, duration: 0.24, ease: 'power2.out', yoyo: true, repeat: 1 }); jS.vy += 0.06; jS.sv += 0.05; };
+  // the era chips: hovering or tapping one makes the figure become that era; leaving the chips lets the robot play again
+  let resumeT = null;
+  eraHook = (i, kind) => {
+    if (hero.mode !== 'on') { if (kind !== 'leave') showEra(i); return; }
+    clearTimeout(resumeT);
+    if (kind === 'leave') { resumeT = setTimeout(() => { if (hero.mode === 'on') startHero(['kick']); }, 1400); return; }
+    const tok = interrupt(); const [hx, hy] = homeXY();
+    walkTo(hx, hy, tok, SHOW_S); setEra(i);
+    if (kind === 'tap') resumeT = setTimeout(() => { if (hero.mode === 'on' && hero.run === tok) startHero(['kick']); }, 4000);
+  };
+  // tapping or clicking the robot starts the eras show
+  let downAt = null;
+  const onFigure = (cx, cy) => { const [wx, wy] = toWorld(cx, cy); return Math.hypot(wx - state.x - hero.rx, wy - state.y - hero.ry - hero.hy) < S() * hero.rs * 0.3; };
+  addEventListener('pointerdown', e => { downAt = e.target.closest('a,button,input,textarea') ? null : { x: e.clientX, y: e.clientY }; });
+  addEventListener('pointerup', e => {
+    if (!downAt || Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 6) return;
+    downAt = null;
+    if (hero.mode !== 'on' || !onFigure(e.clientX, e.clientY)) return;
+    jS.sv += 0.1; jS.vy += 0.08; interrupt(); startHero([]);
   });
   const jS = { px: 0, py: 0, vx: 0, vy: 0, sq: 0, sv: 0, lx: null, ly: null, spin: 0 };
   let visible = true, lastTheme = '';
@@ -497,28 +653,26 @@ function initGL() {
     if (theme !== lastTheme) { lastTheme = theme; jU.uC.value.set(cssVar('--bg', '#EEF1F5')); jU.uDark.value = theme === 'light' ? 0 : 1; }
     // which shape: cards while inside the automation section, otherwise the scene's shape
     const inIntel = state.tIn > 0.5 && state.tOut < 0.5;
-    const sceneShape = [8, 9, 10, 11, 8][Math.round(state.morph)] ?? 8;
-    // hero character logic
-    const now0 = performance.now(), fx = state.x + hero.rx, fy = state.y + hero.ry;
-    const over = Math.hypot(state.mouse.x - fx, state.mouse.y - fy) < S() * hero.rs * 0.3;
-    if (over && !hero.over && (onHero() || hero.roaming)) {
-      hero.idx = (hero.idx + 1) % heroShapes.length;
-      let next = heroShapes[hero.idx]; if (hero.roaming && next === 12) { hero.idx = (hero.idx + 1) % heroShapes.length; next = heroShapes[hero.idx]; }
-      hero.override = next; hero.react = now0; jS.vy += 0.06;
-    }
-    if (!over && hero.over) hero.leaveT = now0;
+    const sceneShape = [12, 9, 10, 11, 8][Math.round(state.morph)] ?? 8;
+    // hero: the tiny robot starts playing once the intro is done, and resets when you leave the hero
+    const now0 = performance.now(), onH = onHero();
+    if (hero.mode === 'init') { if (!onH) { resetHero(true); } else if (state.introDone) startHero(); }
+    else if (onH && hero.mode === 'off' && state.introDone) startHero();
+    else if (!onH && hero.mode === 'on') resetHero(false);
+    const fx = state.x + hero.rx, fy = state.y + hero.ry;
+    const over = Math.hypot(state.mouse.x - fx, state.mouse.y - fy - hero.hy) < S() * hero.rs * 0.3;
+    if (over && !hero.over && hero.mode === 'on' && now0 - hero.hopT > 1200) { hero.hopT = now0; hop(); }
     hero.over = over;
-    if (!hero.roaming && !over && hero.override !== null && now0 - hero.leaveT > 1400 && now0 - hero.react > 1400) hero.override = null;
-    if (hero.roaming && hero.override !== 12 && now0 - hero.react > 1800) hero.override = 12;
-    if (!hero.roaming && onHero() && !over && !orbit.drag && now0 - hero.idleT > 4500) wake();
-    if (hero.roaming && !onHero()) sleep();
-    const useHero = hero.override !== null && (onHero() || hero.roaming);
-    goShape(useHero ? hero.override : inIntel ? Math.max(0, Math.min(7, Math.round(state.card))) : sceneShape);
+    goShape(hero.mode === 'on' ? hero.shape : inIntel ? Math.max(0, Math.min(7, Math.round(state.card))) : sceneShape);
     jU.uSA.value = sh.cur; jU.uSB.value = sh.target; jU.uMix.value = sh.target === sh.cur ? 0 : sh.mix; jU.uWob.value = Math.sin(Math.min(1, Math.max(0, jU.uMix.value)) * Math.PI) + Math.max(0, jU.uMix.value - 1) * 2.;
+    jU.uArm.value = hero.arm;
+    if (hero.pfx === null) hero.pfx = fx;
+    hero.vx += ((fx - hero.pfx) * 60 - hero.vx) * 0.2; hero.pfx = fx;
+    hero.lean += (Math.max(-0.12, Math.min(0.12, hero.vx * 0.05)) - hero.lean) * 0.15;
     const sc = S() * hero.rs;
-    if (onHero() || hero.roaming) {
+    if (onH) {
       if (!hero.chars || hero.frame++ % 30 === 0) { hero.chars = $$('.hero-title .ch, .hero-copy, .clock b').map(el => { const r = el.getBoundingClientRect(); return { el, x: r.left + r.width / 2 - (el._ox || 0), y: r.top + r.height / 2 - (el._oy || 0), ox: el._ox || 0, oy: el._oy || 0 }; }); }
-      const [rsx, rsy] = toScreen(fx, fy), R = 190 * Math.max(0.6, hero.rs);
+      const [rsx, rsy] = toScreen(fx, fy + hero.hy), R = 260 * hero.rs;
       hero.chars.forEach(c => {
         if (c.el.closest('.rot')) return;
         const dx = c.x - rsx, dy = c.y - rsy, d = Math.hypot(dx, dy) || 1, push = Math.max(0, 1 - d / R);
@@ -528,8 +682,8 @@ function initGL() {
         if (Math.abs(c.ox) + Math.abs(c.oy) > 0.05 || c.el.style.translate) c.el.style.translate = `${c.ox.toFixed(2)}px ${c.oy.toFixed(2)}px`;
       });
     } else if (hero.chars) { hero.chars.forEach(c => { c.el.style.translate = ''; c.el._ox = c.el._oy = 0; }); hero.chars = null; }
-    const bob = hero.roaming && !reduce ? Math.sin(t * 3.2) * 0.07 : 0;
-    jelly.position.set(fx, fy + bob, 0.4); jelly.scale.set(sc, sc, 1);
+    const bob = !onH || reduce ? 0 : hero.walking ? Math.abs(Math.sin(t * 9)) * 0.06 : Math.sin(t * 2.4) * 0.03;
+    jelly.position.set(fx, fy + hero.hy + bob, 0.4); jelly.scale.set(sc, sc, 1);
     jelly.visible = state.alpha > 0.01;
     // springy poke from the pointer, squash from scroll speed
     const mx = state.mouse.x, my = state.mouse.y;
@@ -541,14 +695,14 @@ function initGL() {
     jS.sq = Math.max(-0.2, Math.min(0.2, jS.sq));
     // rotation: the logo faces you and sways; other shapes turn slowly
     const faces = id => id === 8 || id === 12;
-    const heroFront = onHero() || hero.roaming;
+    const heroFront = onH;
     const logoW = heroFront ? 1 : Math.min(1, Math.max(0, (faces(sh.cur) ? 1 - jU.uMix.value : 0) + (faces(sh.target) ? jU.uMix.value : 0)));
-    hero.face += ((hero.roaming ? Math.max(-0.32, Math.min(0.32, (mx - fx) * 0.18)) : 0) - hero.face) * 0.05;
+    hero.face += ((!onH ? 0 : hero.walking ? Math.sign(hero.vx) * Math.min(0.4, Math.abs(hero.vx) * 0.25) : Math.max(-0.3, Math.min(0.3, (mx - fx) * 0.18))) - hero.face) * 0.06;
     if (!reduce) jS.spin += (1 - logoW) * (0.004 + Math.abs(dS) * 0.0006);
     { const base = Math.round(jS.spin / (Math.PI * 2)) * Math.PI * 2; jS.spin += (base - jS.spin) * 0.05 * logoW; }
     jU.uRot.value = orbit.yaw + jS.spin + hero.face + (reduce ? 0 : Math.sin(t * 0.45) * (heroFront ? 0.1 : 0.3)) + ptr.x * (heroFront ? 0.16 : 0.3);
     jU.uPitch.value = orbit.pitch + (reduce ? 0 : Math.sin(t * 0.3) * 0.04) + ptr.y * (heroFront ? 0.05 : 0.1);
-    jU.uTime.value = reduce ? 0 : t; jU.uPoke.value.set(jS.px, jS.py);
+    jU.uTime.value = reduce ? 0 : t; jU.uPoke.value.set(jS.px + hero.lean, jS.py);
     jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.012);
     jU.uJelly.value = state.alpha * Math.min(1, uniforms.uIntro.value * 1.5);
     renderer.render(scene, camera);
@@ -663,14 +817,15 @@ function intro() {
   const tl = gsap.timeline();
   if (gl) tl.to(gl.uniforms.uIntro, { value: 1, duration: 2.4, ease: 'expo.out' }, 0);
   tl.from('.hero-title .ch', { yPercent: 115, rotate: 6, duration: 1.3, stagger: 0.035, ease: 'expo.out' }, 0.1)
-    .from('.hero-meta span, .hero-copy, .hero-side, .nav', { y: 20, opacity: 0, duration: 1, stagger: 0.08, ease: 'power3' }, 0.5);
+    .from('.eras-k, #erasRail li, .era-cap, .era-year, .hero-copy, .hero-side, .nav', { y: 20, opacity: 0, duration: 1, stagger: 0.06, ease: 'power3' }, 0.5)
+    .call(() => { $('.hero').classList.add('is-live'); state.introDone = true; }, null, 1.9);
 }
 function boot() {
   document.body.classList.remove('loading');
   ScrollTrigger.refresh();
 }
 if (reduce) {
-  $('#loader').remove(); if (gl) gl.uniforms.uIntro.value = 1; boot();
+  $('#loader').remove(); if (gl) gl.uniforms.uIntro.value = 1; $('.hero').classList.add('is-live'); state.introDone = true; boot();
 } else {
   document.body.classList.add('loading'); lenis?.stop();
   const c = { v: 0 }; const lPaths = $$('#loaderMark g path');

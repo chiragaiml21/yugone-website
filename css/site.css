@@ -550,3 +550,41 @@ section{position:relative;z-index:2;padding:clamp(96px,14vh,180px) var(--pad)}
 
 /* v9: drag-to-rotate jelly */
 html.grabbing,html.grabbing *{user-select:none}
+
+/* v13: eras of technology in the hero */
+.hero{position:relative}
+.hero.is-live .hero-title .line:first-child{overflow:visible}
+.eras{display:flex;align-items:center;justify-content:space-between;gap:24px;font-size:13px;color:var(--mut);position:relative;z-index:2}
+.eras-k{margin:0;white-space:nowrap}
+.eras-k span{color:var(--ember);font-weight:600}
+.eras-track{position:relative}
+.eras-line{position:absolute;left:16px;right:16px;top:50%;height:1px;background:var(--line)}
+.eras-line i{position:absolute;inset:0;background:var(--ember);transform-origin:0 50%;transition:transform .9s cubic-bezier(.2,.8,.2,1)}
+.eras-rail{position:relative;display:flex;gap:18px;list-style:none;margin:0;padding:0}
+.eras-rail li{display:flex}
+.eras-rail button{display:inline-flex;align-items:center;gap:7px;height:36px;padding:0 13px 0 11px;border:1px solid var(--line);border-radius:99px;background:var(--bg);color:var(--mut);font:inherit;font-size:12.5px;cursor:pointer;transition:background .35s,color .35s,border-color .35s;will-change:transform}
+.eras-rail button b{font:500 11.5px var(--mono);letter-spacing:.02em;color:var(--ink);transition:color .35s}
+.eras-rail button .ic{font-size:15px}
+.eras-rail button.past{border-color:color-mix(in srgb,var(--ember) 40%,var(--line))}
+.eras-rail button.past .ic{color:var(--ember)}
+.eras-rail button:hover{border-color:var(--ember)}
+.eras-rail button.on{background:var(--ember);border-color:var(--ember);color:var(--on-accent)}
+.eras-rail button.on b,.eras-rail button.on .ic{color:inherit}
+.eras-rail button:focus-visible{outline:2px solid var(--ember);outline-offset:3px}
+.era-cap{position:absolute;left:var(--pad);top:178px;display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:340px;pointer-events:none;z-index:2}
+.era-cap b{font:500 11.5px var(--mono);color:var(--ember);letter-spacing:.08em;text-transform:uppercase}
+.era-cap span{font:600 26px/1.1 var(--disp);letter-spacing:-.03em;color:var(--ink)}
+.era-cap em{font-style:normal;font-size:14px;line-height:1.4;color:var(--mut)}
+.era-year{position:absolute;right:var(--pad);bottom:150px;font:700 clamp(90px,11vw,180px)/.8 var(--disp);letter-spacing:-.06em;color:transparent;-webkit-text-stroke:1px var(--line2,var(--line));pointer-events:none;user-select:none;z-index:0}
+@media (max-width:1300px) and (min-width:761px){.eras-rail button:not(.on) span{display:none}.eras-rail{gap:14px}}
+@media (max-width:1040px) and (min-width:761px){.eras-k{display:none}}
+@media (max-width:760px){
+  .eras{flex-direction:column;align-items:stretch;gap:10px}
+  .eras-k{font-size:12px}
+  .eras-rail{gap:6px;justify-content:space-between}
+  .eras-rail button{height:34px;padding:0 9px}
+  .eras-rail button:not(.on) b,.eras-rail button span{display:none}
+  .era-cap{position:static;align-items:flex-start;text-align:left;margin-top:14px;max-width:none}
+  .era-cap span{font-size:20px}
+  .era-year{bottom:auto;top:200px;font-size:84px}
+}
