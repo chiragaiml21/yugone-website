@@ -138,7 +138,7 @@ $$('.magnetic').forEach(el => {
 });
 
 /* ---------- WebGL particle field ---------- */
-const state = { jelly: 0, morph: 0, x: isMobile ? 0 : 2.15, y: isMobile ? 1.25 : 0.05, scale: isMobile ? 0.58 : 0.92, mouse: new THREE.Vector3(9, 9, 0), alpha: 1 };
+const state = { jelly: 0, tIn: 0, tOut: 0, card: 0, morph: 0, x: isMobile ? 0 : 2.15, y: isMobile ? 1.25 : 0.05, scale: isMobile ? 0.58 : 0.92, mouse: new THREE.Vector3(9, 9, 0), alpha: 1 };
 const shapeNames = ['YugONE mark', 'Neuron', 'AI agent', 'Network', 'YugONE mark'];
 let gl = null;
 try { gl = initGL(); } catch (err) { console.warn('WebGL off', err); $('#gl').style.display = 'none'; }
@@ -222,12 +222,12 @@ function initGL() {
   geo.setAttribute('p3', new THREE.BufferAttribute(a3, 3));
   geo.setAttribute('aR', new THREE.BufferAttribute(rnd, 1));
   geo.setAttribute('aK', new THREE.BufferAttribute(aK, 1));
-  const uniforms = { uTime: { value: 0 }, uMorph: { value: 0 }, uSize: { value: isMobile ? 34 : 30 }, uPR: { value: pr }, uMouse: { value: state.mouse }, uAlpha: { value: 1 }, uIntro: { value: 0 }, uBase: { value: new THREE.Color(cssVar('--p-base', '#EDE8DE')) }, uHot: { value: new THREE.Color(cssVar('--p-hot', '#FF6B2C')) } };
+  const uniforms = { uTime: { value: 0 }, uMorph: { value: 0 }, uSize: { value: isMobile ? 34 : 30 }, uPR: { value: pr }, uMouse: { value: state.mouse }, uAlpha: { value: 1 }, uIntro: { value: 0 }, uGather: { value: 0 }, uJR: { value: 1 }, uJC: { value: new THREE.Vector3(2.25, 0.15, 0) }, uBase: { value: new THREE.Color(cssVar('--p-base', '#EDE8DE')) }, uHot: { value: new THREE.Color(cssVar('--p-hot', '#FF6B2C')) } };
   const mat = new THREE.ShaderMaterial({
     uniforms, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
     vertexShader: `
       attribute vec3 p1; attribute vec3 p2; attribute vec3 p3; attribute float aR; attribute float aK;
-      uniform float uTime, uMorph, uSize, uPR, uIntro; uniform vec3 uMouse, uBase, uHot;
+      uniform float uTime, uMorph, uSize, uPR, uIntro, uGather, uJR; uniform vec3 uMouse, uBase, uHot, uJC;
       varying float vA; varying vec3 vC;
       vec3 pick(float i){ if(i<.5) return position; if(i<1.5) return p1; if(i<2.5) return p2; return p3; }
       void main(){
@@ -240,6 +240,10 @@ function initGL() {
         p += n * (.018 + mid * .42);
         p *= mix(3.2, 1., uIntro);
         vec4 wp = modelMatrix * vec4(p, 1.);
+        float gt = smoothstep(aR * .45, aR * .45 + .55, uGather);
+        vec3 gdir = normalize(p + vec3(1e-3, 2e-3, 3e-3));
+        gdir.xy = mat2(cos(gt * 2.5), -sin(gt * 2.5), sin(gt * 2.5), cos(gt * 2.5)) * gdir.xy;
+        wp.xyz = mix(wp.xyz, uJC + gdir * uJR * (.25 + .75 * fract(aR * 7.13)) * (1. - gt * .6), gt);
         vec3 d = wp.xyz - uMouse; float dist = length(d);
         wp.xyz += normalize(d + 1e-4) * smoothstep(1.1, 0., dist) * .55;
         vec4 mv = viewMatrix * wp;
@@ -252,6 +256,7 @@ function initGL() {
         float hot = clamp(step(.88, aR) * (1. - logoW) + aK * logoW + mid * .35, 0., 1.);
         vC = mix(uBase, uHot, hot);
         vA *= 1. + aK * logoW * .6;
+        vA *= 1. - smoothstep(.72, 1., uGather);
       }`,
     fragmentShader: `
       uniform float uAlpha; varying float vA; varying vec3 vC;
@@ -263,8 +268,9 @@ function initGL() {
   });
   const pts = new THREE.Points(geo, mat);
   const group = new THREE.Group(); group.add(pts); scene.add(group);
-  /* v8: jelly figure for the automation section (raymarched SDF, wobbly + glowing) */
-  const jU = { uTime: { value: 0 }, uJelly: { value: 0 }, uPoke: { value: new THREE.Vector2() }, uSquash: { value: 0 }, uRot: { value: 0 }, uDark: { value: 1 },
+  /* v9: liquid-metal jelly for the automation section (raymarched SDF). One shape per card, morphing as the cards scroll. */
+  const jU = { uTime: { value: 0 }, uJelly: { value: 0 }, uPoke: { value: new THREE.Vector2() }, uSquash: { value: 0 }, uRot: { value: 0 }, uPitch: { value: 0 }, uDark: { value: 1 },
+    uSA: { value: 0 }, uSB: { value: 0 }, uMix: { value: 0 }, uWob: { value: 0 },
     uA: { value: new THREE.Color('#5CE1E6') }, uB: { value: new THREE.Color('#8B7CFF') }, uC: { value: new THREE.Color('#FF7AC6') } };
   const jMat = new THREE.ShaderMaterial({
     uniforms: jU, transparent: true, depthWrite: false, depthTest: false,
@@ -272,63 +278,126 @@ function initGL() {
     fragmentShader: `
       precision highp float;
       varying vec2 vUv;
-      uniform float uTime, uJelly, uSquash, uRot, uDark; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
+      uniform float uTime, uJelly, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
       mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
       float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
-      float sdEll(vec3 p, vec3 r){ float k0 = length(p / r); float k1 = length(p / (r * r)); return k0 * (k0 - 1.) / k1; }
-      float sdTorus(vec3 p, vec2 t){ vec2 q = vec2(length(p.xz) - t.x, p.y); return length(q) - t.y; }
+      float smax(float a, float b, float k){ return -smin(-a, -b, k); }
+      float sdRBox(vec3 p, vec3 b, float r){ vec3 q = abs(p) - b + r; return length(max(q, 0.)) + min(max(q.x, max(q.y, q.z)), 0.) - r; }
+      float sdCap(vec3 p, vec3 a, vec3 b, float r){ vec3 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0., 1.); return length(pa - ba * h) - r; }
+      float sdRCyl(vec3 p, float r, float h, float rr){ vec2 d = vec2(length(p.xz) - r + rr, abs(p.y) - h + rr); return min(max(d.x, d.y), 0.) + length(max(d, 0.)) - rr; }
+      float shape(float id, vec3 p){
+        float d = 1.;
+        if (id < .5) { // chat bubble (WhatsApp)
+          d = sdRBox(p - vec3(0., .06, 0.), vec3(.52, .36, .13), .13);
+          d = smin(d, sdCap(p, vec3(-.26, -.22, 0.), vec3(-.44, -.5, 0.), .07), .1);
+          float dots = min(min(length(p - vec3(-.2, .06, .15)), length(p - vec3(0., .06, .15))), length(p - vec3(.2, .06, .15))) - .065;
+          d = smax(d, -dots, .03);
+        } else if (id < 1.5) { // microphone (voice agents)
+          d = sdCap(p, vec3(0., .12, 0.), vec3(0., .4, 0.), .19);
+          vec3 tp = p - vec3(0., .2, 0.); float arc = length(vec2(length(tp.xy) - .31, tp.z)) - .035; arc = max(arc, tp.y - .02);
+          d = smin(d, arc, .02);
+          d = smin(d, sdCap(p, vec3(0., -.12, 0.), vec3(0., -.42, 0.), .035), .02);
+          d = smin(d, sdRBox(p - vec3(0., -.46, 0.), vec3(.22, .03, .13), .03), .04);
+        } else if (id < 2.5) { // magnet (lead capture)
+          vec3 tp = p - vec3(0., -.02, 0.); float u = length(vec2(length(tp.xy) - .3, tp.z)) - .12; u = max(u, tp.y);
+          float legs = min(sdRBox(p - vec3(-.3, .2, 0.), vec3(.12, .22, .12), .03), sdRBox(p - vec3(.3, .2, 0.), vec3(.12, .22, .12), .03));
+          d = smin(u, legs, .02);
+          d = smax(d, -(abs(p.y - .32) - .025), .01);
+        } else if (id < 3.5) { // robot head (support chatbot)
+          d = sdRBox(p - vec3(0., -.06, 0.), vec3(.42, .31, .28), .13);
+          float eyes = min(length(p - vec3(-.16, -.02, .3)), length(p - vec3(.16, -.02, .3))) - .085;
+          d = smax(d, -eyes, .03);
+          d = smin(d, sdCap(p, vec3(0., .24, 0.), vec3(0., .46, 0.), .025), .03);
+          d = smin(d, length(p - vec3(0., .5, 0.)) - .07, .03);
+          d = smin(d, min(sdCap(p, vec3(-.43, -.06, 0.), vec3(-.5, -.06, 0.), .07), sdCap(p, vec3(.43, -.06, 0.), vec3(.5, -.06, 0.), .07)), .03);
+        } else if (id < 4.5) { // database (CRM)
+          d = sdRCyl(p - vec3(0., .27, 0.), .42, .1, .05);
+          d = smin(d, sdRCyl(p, .42, .1, .05), .025);
+          d = smin(d, sdRCyl(p + vec3(0., .27, 0.), .42, .1, .05), .025);
+        } else if (id < 5.5) { // document
+          vec3 q = p; q.xy = rot(-.12) * q.xy;
+          d = sdRBox(q, vec3(.36, .48, .04), .035);
+          float ln = 1.;
+          for (int i = 0; i < 4; i++) { ln = min(ln, sdRBox(q - vec3(-.03 + (i == 3 ? -.06 : 0.), .24 - float(i) * .15, .045), vec3(i == 3 ? .16 : .22, .022, .02), .01)); }
+          d = smax(d, -ln, .015);
+        } else if (id < 6.5) { // light bulb (knowledge)
+          d = length(p - vec3(0., .13, 0.)) - .34;
+          d = smin(d, sdRCyl(p - vec3(0., -.27, 0.), .15, .12, .03), .08);
+          d = smax(d, -(length(vec2(length(p.xz) - .16, p.y + .25)) - .018), .01);
+          d = smax(d, -(length(vec2(length(p.xz) - .16, p.y + .33)) - .018), .01);
+        } else { // gear (workflow)
+          vec3 q = p; q.xy = rot(uTime * .35) * q.xy;
+          float a = atan(q.y, q.x), r = length(q.xy);
+          float ro = .38 + .08 * smoothstep(-.25, .25, cos(a * 8.));
+          float d2 = max(r - ro, .13 - r);
+          d = (max(d2, abs(q.z) - .09) - .02) * .8;
+        }
+        return d;
+      }
       float map(vec3 p){
         float w = smoothstep(-.8, .8, p.y);
         p.xy -= uPoke * w * w;
         p.y /= (1. - uSquash); p.xz /= (1. + uSquash * .6);
+        p.yz = rot(uPitch) * p.yz;
         p.xz = rot(uRot) * p.xz;
-        p += .03 * sin(p.yzx * 7. + uTime * vec3(1.9, 1.4, 2.1)) + .018 * sin(p.zxy * 13. - uTime * 2.3);
-        float head = length(p - vec3(0., .43, 0.)) - .235;
-        float body = sdEll(p - vec3(0., -.36, 0.), vec3(.46, .36, .33));
-        body = max(body, -(p.y + .68));
-        float d = smin(head, body, .09);
-        vec3 tp = p - vec3(0., .45, 0.); tp.yz = rot(.42) * tp.yz; tp.xy = rot(-.22 + .1 * sin(uTime * .8)) * tp.xy;
-        d = smin(d, sdTorus(tp, vec2(.38, .022)), .04);
+        float wob = .012 + uWob * .05 + (1. - uJelly) * .06;
+        p += wob * sin(p.yzx * 7. + uTime * vec3(1.9, 1.4, 2.1));
+        float d = mix(shape(uSA, p), shape(uSB, p), uMix);
+        d += (1. - uJelly) * (.28 + .16 * sin(p.x * 9. + uTime) * sin(p.y * 8. - uTime * 1.3) * sin(p.z * 7. + uTime * .7));
         return d;
       }
-      vec3 nrm(vec3 p){ vec2 e = vec2(.0025, 0.); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
+      vec3 nrm(vec3 p){ vec2 e = vec2(.002, 0.); return normalize(vec3(map(p + e.xyy) - map(p - e.xyy), map(p + e.yxy) - map(p - e.yxy), map(p + e.yyx) - map(p - e.yyx))); }
+      vec3 env(vec3 r){
+        float y = r.y * .5 + .5;
+        vec3 sky = mix(mix(vec3(.62, .66, .74), uA, .3), vec3(.92, .95, 1.), smoothstep(.6, 1., y));
+        vec3 ground = mix(vec3(.05, .055, .07), mix(uB, uC, .5) * .45, smoothstep(.1, .5, y));
+        vec3 c = mix(ground, sky, smoothstep(.44, .56, y));
+        c += vec3(1.) * smoothstep(.97, 1., 1. - abs(r.y - .3)) * .35; // soft studio strip
+        c += uC * smoothstep(.9, 1., 1. - abs(r.x + .6)) * .15;
+        return c;
+      }
       void main(){
         vec2 uv = vUv * 2. - 1.;
         vec3 ro = vec3(0., 0., 2.6), rd = normalize(vec3(uv, -2.6));
         float t = 1.4, d = 1., glow = 0.; bool hit = false;
-        for (int i = 0; i < 72; i++){
+        for (int i = 0; i < 80; i++){
           vec3 p = ro + rd * t; d = map(p);
-          glow += exp(-max(d, 0.) * 11.) * .022;
+          glow += exp(-max(d, 0.) * 12.) * .012;
           if (d < .0015){ hit = true; break; }
-          t += d * .9; if (t > 4.) break;
+          t += d * .85; if (t > 4.) break;
         }
-        float hue = uv.y * .9 + uTime * .12;
-        vec3 grad = mix(mix(uA, uB, smoothstep(-.6, .5, sin(hue * 3.1))), uC, smoothstep(.2, 1., sin(hue * 2.3 + 1.7)) * .7);
         vec3 col; float a;
         if (hit){
           vec3 p = ro + rd * t, n = nrm(p), v = -rd;
-          vec3 L = normalize(vec3(.45, .75, .6)), L2 = normalize(vec3(-.7, -.2, .5));
-          float fres = pow(1. - max(dot(n, v), 0.), 2.4);
-          float irid = dot(n, vec3(.35, .6, .25)) * 2.2 + uTime * .18 + p.y * 1.5;
-          vec3 c = mix(mix(uA, uB, .5 + .5 * sin(irid)), uC, .5 + .5 * sin(irid * .7 + 2.));
-          float dif = .5 + .5 * dot(n, L);
-          // fake thickness: probe inside along the view ray
-          float th = 0.; for (int k = 1; k < 5; k++){ th += clamp(-map(p + rd * float(k) * .07), 0., .2); }
-          float core = clamp(th * 2.2, 0., 1.);
-          float spec = pow(max(dot(reflect(-L, n), v), 0.), 48.) * 1.2 + pow(max(dot(reflect(-L2, n), v), 0.), 20.) * .25;
-          col = c * (.28 + .5 * dif) * (.55 + .7 * core) + mix(c, vec3(1.), .45) * fres * 1.3 + vec3(spec);
-          a = clamp(.38 + core * .35 + fres * .6 + spec, 0., 1.);
+          float fres = pow(1. - max(dot(n, v), 0.), 3.);
+          float irid = dot(n, vec3(.35, .6, .25)) * 1.6 + uTime * .12 + p.y * 1.2;
+          vec3 tint = mix(mix(uA, uB, .5 + .5 * sin(irid)), uC, .35 + .35 * sin(irid * .7 + 2.));
+          vec3 r = reflect(rd, n);
+          vec3 metal = env(r) * mix(vec3(1.), tint, .5);
+          float dif = .5 + .5 * dot(n, normalize(vec3(.4, .7, .6)));
+          float spec = pow(max(dot(r, normalize(vec3(.4, .7, .6))), 0.), 22.) * .22;
+          float th = 0.; for (int k = 1; k < 4; k++){ th += clamp(-map(p + rd * float(k) * .08), 0., .2); }
+          vec3 inner = tint * clamp(th * 1.6, 0., 1.) * .22;
+          col = metal * (.72 + .28 * dif) + tint * fres * .3 + inner + vec3(spec);
+          col = mix(col, col * 1.15 + .04, 1. - uDark);
+          a = .86 + fres * .14;
         } else {
-          col = grad * (1. + uDark * .4);
-          a = clamp(glow * (.55 + uDark * .65), 0., .85);
+          vec3 g = mix(uA, uB, .5 + .5 * uv.y);
+          col = g * (1. + uDark * .3);
+          a = clamp(glow * (.35 + uDark * .45), 0., .6);
         }
-        gl_FragColor = vec4(col, a * clamp(uJelly, 0., 1.));
+        gl_FragColor = vec4(col, a * clamp(uJelly * 1.2, 0., 1.));
       }`
   });
   const jelly = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), jMat);
   jelly.renderOrder = 2; jelly.visible = false; scene.add(jelly);
-  const jPos = () => isMobile ? [0, 1.35, 2.6] : [2.25, 0.15, 3.6];
-  const jS = { px: 0, py: 0, vx: 0, vy: 0, sq: 0, sv: 0, lx: null, ly: null };
+  const jPos = () => isMobile ? [0.55, 1.55, 2.1] : [2.35, 1.18, 2.7];
+  const jS = { px: 0, py: 0, vx: 0, vy: 0, sq: 0, sv: 0, lx: null, ly: null, card: 0 };
+  /* drag to rotate, within limits (mouse only, so touch still scrolls) */
+  const orbit = { yaw: 0, pitch: 0, drag: null };
+  addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' || state.jelly < 0.5 || e.target.closest('a,button')) return; orbit.drag = { x: e.clientX, y: e.clientY, yaw: orbit.yaw, pitch: orbit.pitch }; document.documentElement.classList.add('grabbing'); });
+  addEventListener('pointermove', e => { const g = orbit.drag; if (!g) return; orbit.yaw = Math.max(-0.9, Math.min(0.9, g.yaw + (e.clientX - g.x) * 0.006)); orbit.pitch = Math.max(-0.35, Math.min(0.35, g.pitch + (e.clientY - g.y) * 0.004)); });
+  addEventListener('pointerup', () => { orbit.drag = null; document.documentElement.classList.remove('grabbing'); });
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   addEventListener('pointermove', e => {
     ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
@@ -343,7 +412,7 @@ function initGL() {
   gsap.ticker.add(() => {
     if (!visible) return;
     const t = (performance.now() - t0) / 1000;
-    uniforms.uTime.value = reduce ? 0 : t; uniforms.uMorph.value = state.morph; uniforms.uAlpha.value = state.alpha * (1 - Math.min(state.jelly, 1));
+    uniforms.uTime.value = reduce ? 0 : t; uniforms.uMorph.value = state.morph; uniforms.uAlpha.value = state.alpha;
     group.position.set(state.x, state.y, 0); group.scale.setScalar(state.scale);
     const mm4 = ((state.morph % 4) + 4) % 4, logoW = Math.max(0, 1 - Math.min(mm4, 4 - mm4));
     const sway = (reduce ? 0 : Math.sin(t * 0.5) * 0.28) + ptr.x * 0.45;
@@ -352,21 +421,30 @@ function initGL() {
     rotY += (1 - logoW) * ((reduce ? 0 : 0.0014) + dS * 0.0009);
     group.rotation.y = rotY;
     group.rotation.x = (Math.sin(t * 0.2) * 0.08) * (1 - logoW) + (-ptr.y * 0.3) * logoW;
-    // jelly: springy poke from the pointer, squash from scroll speed
+    // transition: particles gather into the jelly, jelly materialises; reverse on the way out
+    const tr = Math.max(0, Math.min(1, state.tIn * (1 - state.tOut)));
+    const [jx, jy, js] = jPos();
+    uniforms.uGather.value = Math.min(1, tr / 0.75); uniforms.uJC.value.set(jx, jy, 0.3); uniforms.uJR.value = js * 0.28;
+    state.jelly = Math.max(0, Math.min(1, (tr - 0.4) / 0.6));
     jelly.visible = state.jelly > 0.002;
     if (jelly.visible) {
-      const [jx, jy, js] = jPos();
-      const sc = js * (0.55 + 0.45 * state.jelly);
+      const sc = js * (0.75 + 0.25 * state.jelly);
       jelly.position.set(jx, jy, 0.4); jelly.scale.set(sc, sc, 1);
       const mx = state.mouse.x, my = state.mouse.y;
-      if (jS.lx !== null && Math.hypot(mx - jx, my - jy) < js * 0.45) { jS.vx += (mx - jS.lx) * 0.9 / sc * 2; jS.vy += (my - jS.ly) * 0.9 / sc * 2; }
+      if (jS.lx !== null && Math.hypot(mx - jx, my - jy) < js * 0.45) { jS.vx += (mx - jS.lx) * 1.8 / sc; jS.vy += (my - jS.ly) * 1.8 / sc; }
       jS.lx = mx; jS.ly = my;
       jS.vx += -jS.px * 0.09; jS.vy += -jS.py * 0.09; jS.vx *= 0.86; jS.vy *= 0.86; jS.px += jS.vx; jS.py += jS.vy;
-      jS.px = Math.max(-0.35, Math.min(0.35, jS.px)); jS.py = Math.max(-0.35, Math.min(0.35, jS.py));
-      jS.sv += Math.max(-0.02, Math.min(0.02, dS * 0.0006)) - jS.sq * 0.08; jS.sv *= 0.85; jS.sq += jS.sv;
-      jS.sq = Math.max(-0.25, Math.min(0.25, jS.sq));
-      jU.uTime.value = reduce ? 0 : t; jU.uJelly.value = state.jelly * (isMobile ? 0.7 : 1); jU.uPoke.value.set(jS.px + (reduce ? 0 : Math.sin(t * 1.3) * 0.02), jS.py);
-      jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.025); jU.uRot.value = (reduce ? 0 : t * 0.35) + ptr.x * 0.7;
+      jS.px = Math.max(-0.3, Math.min(0.3, jS.px)); jS.py = Math.max(-0.3, Math.min(0.3, jS.py));
+      jS.sv += Math.max(-0.02, Math.min(0.02, dS * 0.0005)) - jS.sq * 0.08; jS.sv *= 0.85; jS.sq += jS.sv;
+      jS.sq = Math.max(-0.2, Math.min(0.2, jS.sq));
+      jS.card += (state.card - jS.card) * 0.08;
+      const ci = Math.min(7, Math.max(0, jS.card)), ca = Math.floor(ci), cf = ci - ca;
+      const m = cf < 0.3 ? 0 : cf > 0.7 ? 1 : (cf - 0.3) / 0.4, ms = m * m * (3 - 2 * m);
+      jU.uSA.value = ca; jU.uSB.value = Math.min(7, ca + 1); jU.uMix.value = ms; jU.uWob.value = Math.sin(ms * Math.PI);
+      jU.uTime.value = reduce ? 0 : t; jU.uJelly.value = state.jelly * (isMobile ? 0.8 : 1); jU.uPoke.value.set(jS.px, jS.py);
+      jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.015);
+      jU.uRot.value = orbit.yaw + (reduce ? 0 : Math.sin(t * 0.45) * 0.3) + ptr.x * 0.25;
+      jU.uPitch.value = orbit.pitch + (reduce ? 0 : Math.sin(t * 0.3) * 0.06) + ptr.y * 0.08;
       jU.uDark.value = document.documentElement.dataset.yt === 'light' ? 0 : 1;
     }
     renderer.render(scene, camera);
@@ -418,7 +496,7 @@ mm.add('(min-width: 761px)', () => {
   const dist = () => track.scrollWidth - innerWidth;
   gsap.to(track, {
     x: () => -dist(), ease: 'none',
-    scrollTrigger: { trigger: '.intel', pin: '.intel-pin', scrub: 1, start: 'top top', end: () => '+=' + dist(), invalidateOnRefresh: true, onUpdate: s => { $('#intelBar').style.width = s.progress * 100 + '%'; } }
+    scrollTrigger: { trigger: '.intel', pin: '.intel-pin', scrub: 1, start: 'top top', end: () => '+=' + dist(), invalidateOnRefresh: true, onUpdate: s => { $('#intelBar').style.width = s.progress * 100 + '%'; state.card = s.progress * 7; } }
   });
   /* sales chat plays with scroll */
   const msgs = $$('#chat .msg');
@@ -655,6 +733,7 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
   ScrollTrigger.create({ trigger: '.services', start: 'top 50%', endTrigger: '.work', end: 'bottom 50%', onToggle: s => nav.classList.toggle('alt', s.isActive) });
 }
 
-/* ---------- v8: jelly figure in the automation section ---------- */
-ScrollTrigger.create({ trigger: '.intel', start: 'top 55%', end: 'bottom 45%',
-  onToggle: s => gsap.to(state, s.isActive ? { jelly: 1, duration: reduce ? 0 : 1.8, ease: 'elastic.out(1, 0.4)', overwrite: 'auto' } : { jelly: 0, duration: reduce ? 0 : 0.6, ease: 'power2.in', overwrite: 'auto' }) });
+/* ---------- v9: particles <-> jelly transition, one shape per card ---------- */
+ScrollTrigger.create({ trigger: '.intel', start: 'top 85%', end: 'top 10%', scrub: 0.8, onUpdate: s => { state.tIn = s.progress; } });
+ScrollTrigger.create({ trigger: '.intel', start: 'bottom 85%', end: 'bottom 15%', scrub: 0.8, onUpdate: s => { state.tOut = s.progress; } });
+if (isMobile) ScrollTrigger.create({ trigger: '#intelTrack', start: 'top 55%', end: 'bottom 55%', onUpdate: s => { state.card = s.progress * 7; } });
