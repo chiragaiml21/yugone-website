@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=15';
+import { icon, brand, brandHex } from './icons.js?v=16';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
@@ -242,9 +242,11 @@ function initGL() {
   /* v10: one liquid-metal figure for the whole site (raymarched SDF). It morphs between the
      YugONE mark, a neuron, an AI agent, a network and one shape per automation card. */
   const canvas = $('#gl');
+  const dbg = /debug/.test(location.search) ? { n: 0, err: [] } : null;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
   let pr = Math.min(devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight);
+  if (dbg) renderer.debug.onShaderError = (g, prog, vs, fs) => { dbg.err.push((g.getShaderInfoLog(vs) || '') + (g.getShaderInfoLog(fs) || '') + (g.getProgramInfoLog(prog) || '')); };
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 50); camera.position.z = 6.4;
   const uniforms = { uIntro: { value: 0 }, uBase: { value: new THREE.Color(cssVar('--p-base', '#16181D')) }, uHot: { value: new THREE.Color(cssVar('--p-hot', '#0B9AA1')) } };
@@ -253,13 +255,15 @@ function initGL() {
     uA: uniforms.uHot, uB: uniforms.uBase, uC: { value: new THREE.Color(cssVar('--bg', '#EEF1F5')) } };
   // compute pass: positions of all particles, written to a float texture each frame
   const TS = isMobile ? 112 : 160, NP = TS * TS;
-  const fType = renderer.capabilities.isWebGL2 && renderer.extensions.has('EXT_color_buffer_float') ? THREE.FloatType : THREE.HalfFloatType;
-  const rt = new THREE.WebGLRenderTarget(TS, TS, { type: fType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false });
+  // plain 8-bit targets work on every GPU (float targets are missing on some laptops); each coordinate is packed into two channels
+  const rtOpt = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false };
+  const rtA = new THREE.WebGLRenderTarget(TS, TS, rtOpt), rtB = new THREE.WebGLRenderTarget(TS, TS, rtOpt);
+  jU.uPass = { value: 0 };
   const cMat = new THREE.ShaderMaterial({ uniforms: jU, depthTest: false, depthWrite: false,
     vertexShader: `void main(){ gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: `
       precision highp float;
-      uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob, uArm; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
+      uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob, uArm, uPass; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
       mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
       float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
       float smax(float a, float b, float k){ return -smin(-a, -b, k); }
@@ -416,10 +420,11 @@ function initGL() {
       // particles: every texel is one particle. Its fixed random seed is pulled onto the surface of the current
       // (morphing, wobbling, rotating) shape with a few Newton steps, so the cloud always takes the shape's form.
       vec3 nrmT(vec3 p, int Z){ vec3 n = vec3(0.); for (int k = Z; k < 4; k++){ vec3 e = .5773 * (2. * vec3(float(((k + 3) >> 1) & 1), float((k >> 1) & 1), float(k & 1)) - 1.); n += e * map(p + e * .002); } return normalize(n); }
-      float h1(vec2 q){ return fract(sin(dot(q, vec2(12.9898, 78.233))) * 43758.5453); }
+      vec3 h3(vec2 q){ vec3 p3 = fract(vec3(q.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yzz) * p3.zyx); }
+      vec2 enc(float v){ float t = clamp((v + 1.2) / 2.4, 0., 1.) * 255.; return vec2(floor(t) / 255., fract(t)); }
       void main(){
         vec2 f = floor(gl_FragCoord.xy);
-        vec3 p = (vec3(h1(f), h1(f + 17.31), h1(f + 41.97)) * 2. - 1.) * vec3(.78, .78, .62);
+        vec3 p = (h3(f + 3.7) * 2. - 1.) * vec3(.78, .78, .62);
         int Z = min(int(uTime), 0);   // keeps the loops from being unrolled (big shaders fail to compile on some GPUs)
         for (int i = Z; i < 9; i++){ float dd = map(p); if (abs(dd) < .0006) break; p -= nrmT(p, Z) * dd; }
         float d = map(p);
@@ -429,13 +434,14 @@ function initGL() {
         float kk = 0.;
         if (wA > .01) kk += step(accD(uSA, px), .03) * wA;
         if (wB > .01) kk += step(accD(uSB, px), .03) * wB;
-        gl_FragColor = vec4(p, abs(d) > .03 ? -1. : clamp(lum, 0., .99) + (kk > .5 ? 2. : 0.));
+        float flag = abs(d) > .03 ? 0. : (kk > .5 ? 1. : .5);
+        gl_FragColor = uPass < .5 ? vec4(enc(p.x), enc(p.y)) : vec4(enc(p.z), clamp(lum, 0., 1.), flag);
       }`
   });
   const cScene = new THREE.Scene(), cCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const cQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cMat); cQuad.frustumCulled = false; cScene.add(cQuad);
   // the particles themselves
-  const pU = { uPos: { value: rt.texture }, uTime: jU.uTime, uWob: jU.uWob, uIntro: uniforms.uIntro, uJelly: jU.uJelly, uDark: jU.uDark, uA: uniforms.uHot, uB: uniforms.uBase,
+  const pU = { uPosA: { value: rtA.texture }, uPosB: { value: rtB.texture }, uTime: jU.uTime, uWob: jU.uWob, uIntro: uniforms.uIntro, uJelly: jU.uJelly, uDark: jU.uDark, uA: uniforms.uHot, uB: uniforms.uBase,
     uSize: { value: 10 }, uPR: { value: pr }, uMouse: { value: state.mouse } };
   const ref = new Float32Array(NP * 2), aR = new Float32Array(NP), pos0 = new Float32Array(NP * 3);
   { const R = rng(7); for (let i = 0; i < NP; i++) { ref[i * 2] = (i % TS + 0.5) / TS; ref[i * 2 + 1] = (Math.floor(i / TS) + 0.5) / TS; aR[i] = R(); } }
@@ -444,14 +450,14 @@ function initGL() {
   const mat = new THREE.ShaderMaterial({
     uniforms: pU, transparent: true, depthWrite: false, depthTest: false, blending: THREE.NormalBlending,
     vertexShader: `
-      uniform sampler2D uPos; uniform float uTime, uWob, uIntro, uSize, uPR, uDark; uniform vec3 uA, uB, uMouse;
+      uniform sampler2D uPosA, uPosB; uniform float uTime, uWob, uIntro, uSize, uPR, uDark; uniform vec3 uA, uB, uMouse;
       attribute vec2 ref; attribute float aR;
       varying float vA; varying vec3 vC;
       void main(){
-        vec4 s = texture2D(uPos, ref);
-        if (s.w < 0.) { gl_Position = vec4(3., 3., 3., 1.); gl_PointSize = 0.; vA = 0.; vC = uB; return; }
-        float acc = step(1.5, s.w), lum = s.w - acc * 2.;
-        vec3 p = s.xyz;
+        vec4 a = texture2D(uPosA, ref), b = texture2D(uPosB, ref);
+        if (b.w < .25) { gl_Position = vec4(3., 3., 3., 1.); gl_PointSize = 0.; vA = 0.; vC = uB; return; }
+        float acc = step(.75, b.w), lum = b.z;
+        vec3 p = (vec3(floor(a.x * 255. + .5) + a.y, floor(a.z * 255. + .5) + a.w, floor(b.x * 255. + .5) + b.y) / 255.) * 2.4 - 1.2;
         vec3 n = vec3(sin(p.y * 7.1 + uTime * .9 + aR * 6.28), sin(p.z * 6.3 + uTime * .7 + aR * 3.1), sin(p.x * 6.7 + uTime * .8 + aR * 2.));
         float dust = step(.965, aR);
         p += n * (.006 + dust * .1 + uWob * .17 * (.25 + aR) + (1. - uIntro) * 1.2 * aR);
@@ -724,13 +730,24 @@ function initGL() {
     jU.uTime.value = reduce ? 0 : t; jU.uPoke.value.set(jS.px + hero.lean, jS.py);
     jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.012);
     jU.uJelly.value = state.alpha * Math.min(1, uniforms.uIntro.value * 1.5);
-    renderer.setRenderTarget(rt); renderer.render(cScene, cCam); renderer.setRenderTarget(null);
+    jU.uPass.value = 0; renderer.setRenderTarget(rtA); renderer.render(cScene, cCam);
+    jU.uPass.value = 1; renderer.setRenderTarget(rtB); renderer.render(cScene, cCam); renderer.setRenderTarget(null);
+    if (dbg && ++dbg.n === 45) dbgReport();
     renderer.render(scene, camera);
     // adaptive quality: drop the render resolution once if frames are slow
     const now = performance.now(); perf.n++; perf.sum += now - perf.last; perf.last = now;
     if (perf.n === 90) { if (perf.sum / perf.n > 26 && pr > 0.55) { pr *= 0.75; pU.uPR.value = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } perf.n = 0; perf.sum = 0; }
   });
   const perf = { n: 0, sum: 0, last: performance.now() };
+  function dbgReport() {
+    const g = renderer.getContext(), ext = g.getExtension('WEBGL_debug_renderer_info');
+    const buf = new Uint8Array(16 * 16 * 4); renderer.readRenderTargetPixels(rtB, 0, 0, 16, 16, buf);
+    let ok = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i] > 60) ok++;
+    const box = document.createElement('pre');
+    box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:999;background:#000c;color:#5CE1E6;font:11px monospace;padding:8px;border-radius:6px;max-width:90vw;white-space:pre-wrap';
+    box.textContent = `GPU: ${ext ? g.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'n/a'}\nparticles on shape: ${ok}/256 sampled\npixel ratio ${pr.toFixed(2)}  grid ${TS}\nerrors: ${dbg.err.join(' | ') || 'none'}`;
+    document.body.appendChild(box);
+  }
   document.addEventListener('visibilitychange', () => { visible = !document.hidden; perf.n = 0; perf.sum = 0; perf.last = performance.now(); });
   return { uniforms, mat };
 }
