@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=16';
+import { icon, brand, brandHex } from './icons.js?v=17';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
@@ -254,7 +254,7 @@ function initGL() {
     uSA: { value: 12 }, uSB: { value: 12 }, uMix: { value: 0 }, uWob: { value: 0 }, uArm: { value: 0 },
     uA: uniforms.uHot, uB: uniforms.uBase, uC: { value: new THREE.Color(cssVar('--bg', '#EEF1F5')) } };
   // compute pass: positions of all particles, written to a float texture each frame
-  const TS = isMobile ? 112 : 160, NP = TS * TS;
+  const TS = isMobile ? 96 : 128, NP = TS * TS;
   // plain 8-bit targets work on every GPU (float targets are missing on some laptops); each coordinate is packed into two channels
   const rtOpt = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false };
   const rtA = new THREE.WebGLRenderTarget(TS, TS, rtOpt), rtB = new THREE.WebGLRenderTarget(TS, TS, rtOpt);
@@ -405,7 +405,9 @@ function initGL() {
         p.xz = rot(uRot) * p.xz;
         float wob = .006 + uWob * .045 + (1. - uIntro) * .06;
         p += wob * sin(p.yzx * 4. + uTime * vec3(1.6, 1.2, 1.8));
-        float d = mix(shape(uSA, p), shape(uSB, p), uMix);
+        // one shape() call site keeps the shader small; the second shape is only evaluated while morphing
+        int nS = abs(uMix) > .001 ? 2 : 1; float d = 0.;
+        for (int j = 0; j < 2; j++){ if (j >= nS) break; float w = nS == 1 ? 1. : (j == 0 ? 1. - uMix : uMix); d += w * shape(j == 0 ? uSA : uSB, p); }
         d += (1. - uIntro) * (.3 + .16 * sin(p.x * 9. + uTime) * sin(p.y * 8. - uTime * 1.3) * sin(p.z * 7. + uTime * .7));
         return d;
       }
@@ -419,16 +421,21 @@ function initGL() {
 
       // particles: every texel is one particle. Its fixed random seed is pulled onto the surface of the current
       // (morphing, wobbling, rotating) shape with a few Newton steps, so the cloud always takes the shape's form.
-      vec3 nrmT(vec3 p, int Z){ vec3 n = vec3(0.); for (int k = Z; k < 4; k++){ vec3 e = .5773 * (2. * vec3(float(((k + 3) >> 1) & 1), float((k >> 1) & 1), float(k & 1)) - 1.); n += e * map(p + e * .002); } return normalize(n); }
       vec3 h3(vec2 q){ vec3 p3 = fract(vec3(q.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yzz) * p3.zyx); }
       vec2 enc(float v){ float t = clamp((v + 1.2) / 2.4, 0., 1.) * 255.; return vec2(floor(t) / 255., fract(t)); }
       void main(){
         vec2 f = floor(gl_FragCoord.xy);
         vec3 p = (h3(f + 3.7) * 2. - 1.) * vec3(.78, .78, .62);
-        int Z = min(int(uTime), 0);   // keeps the loops from being unrolled (big shaders fail to compile on some GPUs)
-        for (int i = Z; i < 9; i++){ float dd = map(p); if (abs(dd) < .0006) break; p -= nrmT(p, Z) * dd; }
-        float d = map(p);
-        vec3 n = nrmT(p, Z);
+        int Z = min(int(uTime), 0);   // keeps the loops from being unrolled (big shaders compile slowly or fail on some GPUs)
+        float d = 1.; vec3 n = vec3(0., 0., 1.);
+        for (int i = Z; i < 8; i++){
+          // 4 taps give both the distance and the surface direction, with a single map() call site
+          vec3 g = vec3(0.); float sm = 0.;
+          for (int k = Z; k < 4; k++){ vec3 e = .5773 * (2. * vec3(float(((k + 3) >> 1) & 1), float((k >> 1) & 1), float(k & 1)) - 1.); float v = map(p + e * .002); g += e * v; sm += v; }
+          d = sm * .25; n = normalize(g + 1e-7);
+          if (abs(d) < .0008) break;
+          p -= n * d;
+        }
         float lum = (.35 + .65 * max(dot(n, normalize(vec3(.4, .75, .55))), 0.)) * (.25 + .75 * smoothstep(-.35, .55, n.z));
         vec3 px = xf(p); float wA = clamp(1. - uMix, 0., 1.), wB = clamp(uMix, 0., 1.);
         float kk = 0.;
@@ -708,7 +715,7 @@ function initGL() {
       });
     } else if (hero.chars) { hero.chars.forEach(c => { c.el.style.translate = ''; c.el._ox = c.el._oy = 0; }); hero.chars = null; }
     const bob = !onH || reduce ? 0 : hero.walking ? Math.abs(Math.sin(t * 9)) * 0.06 : Math.sin(t * 2.4) * 0.03;
-    jelly.position.set(fx, fy + hero.hy + bob, 0.4); jelly.scale.set(sc, sc, sc); pU.uSize.value = (isMobile ? 7.5 : 7) * Math.max(1.2, sc);
+    jelly.position.set(fx, fy + hero.hy + bob, 0.4); jelly.scale.set(sc, sc, sc); pU.uSize.value = (isMobile ? 8.5 : 8.2) * Math.max(1.2, sc);
     jelly.visible = state.alpha > 0.01;
     // springy poke from the pointer, squash from scroll speed
     const mx = state.mouse.x, my = state.mouse.y;
@@ -730,15 +737,19 @@ function initGL() {
     jU.uTime.value = reduce ? 0 : t; jU.uPoke.value.set(jS.px + hero.lean, jS.py);
     jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.012);
     jU.uJelly.value = state.alpha * Math.min(1, uniforms.uIntro.value * 1.5);
-    jU.uPass.value = 0; renderer.setRenderTarget(rtA); renderer.render(cScene, cCam);
-    jU.uPass.value = 1; renderer.setRenderTarget(rtB); renderer.render(cScene, cCam); renderer.setRenderTarget(null);
+    // particle positions: skipped while the figure is hidden, and every other frame on slow machines
+    if (jelly.visible && jU.uJelly.value > 0.01 && (!lowPower || (perf.f++ & 1) === 0)) {
+      jU.uPass.value = 0; renderer.setRenderTarget(rtA); renderer.render(cScene, cCam);
+      jU.uPass.value = 1; renderer.setRenderTarget(rtB); renderer.render(cScene, cCam); renderer.setRenderTarget(null);
+    }
     if (dbg && ++dbg.n === 45) dbgReport();
     renderer.render(scene, camera);
     // adaptive quality: drop the render resolution once if frames are slow
     const now = performance.now(); perf.n++; perf.sum += now - perf.last; perf.last = now;
-    if (perf.n === 90) { if (perf.sum / perf.n > 26 && pr > 0.55) { pr *= 0.75; pU.uPR.value = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } perf.n = 0; perf.sum = 0; }
+    if (perf.n === 90) { if (perf.sum / perf.n > 26 && !lowPower) lowPower = true; else if (perf.sum / perf.n > 26 && pr > 0.55) { pr *= 0.75; pU.uPR.value = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } perf.n = 0; perf.sum = 0; }
   });
-  const perf = { n: 0, sum: 0, last: performance.now() };
+  const perf = { n: 0, sum: 0, f: 0, last: performance.now() };
+  let lowPower = false;
   function dbgReport() {
     const g = renderer.getContext(), ext = g.getExtension('WEBGL_debug_renderer_info');
     const buf = new Uint8Array(16 * 16 * 4); renderer.readRenderTargetPixels(rtB, 0, 0, 16, 16, buf);
@@ -867,7 +878,7 @@ if (reduce) {
   document.body.classList.add('loading'); lenis?.stop();
   const c = { v: 0 }; const lPaths = $$('#loaderMark g path');
   gsap.timeline()
-    .to(c, { v: 100, duration: 2.2, ease: 'power2.inOut', onUpdate: () => { $('#count').textContent = String(Math.round(c.v)).padStart(3, '0'); $('#bar').style.width = c.v + '%'; lPaths.forEach((pth, k) => { pth.style.strokeDashoffset = 80 * (1 - Math.min(1, Math.max(0, c.v / 100 * 1.3 - k * 0.12))); }); } })
+    .to(c, { v: 100, duration: 1.3, ease: 'power2.inOut', onUpdate: () => { $('#count').textContent = String(Math.round(c.v)).padStart(3, '0'); $('#bar').style.width = c.v + '%'; lPaths.forEach((pth, k) => { pth.style.strokeDashoffset = 80 * (1 - Math.min(1, Math.max(0, c.v / 100 * 1.3 - k * 0.12))); }); } })
     .to('#loaderMark .kk', { scale: 1, duration: 0.6, ease: 'back.out(3)' }, '-=0.1')
     .to('#loader', { clipPath: 'inset(0 0 100% 0)', duration: 1, ease: 'expo.inOut', onStart: () => { boot(); lenis?.start(); intro(); } }, '+=0.15')
     .set('#loader', { display: 'none' });
