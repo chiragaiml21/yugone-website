@@ -457,21 +457,21 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
 /* ---------- dark / light mode ---------- */
 {
   const root = document.documentElement, btn = $('#themeBtn');
-  let saved = null; try { saved = localStorage.getItem('yug-mode'); } catch (e) {}
+  let saved = null; try { saved = localStorage.getItem('yug-mode2'); } catch (e) {}
   const apply = id => {
     root.dataset.yt = id;
     btn.setAttribute('aria-label', id === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
     if (gl) {
-      gl.uniforms.uBase.value.set(cssVar('--p-base', '#ECEFF4')); gl.uniforms.uHot.value.set(cssVar('--p-hot', '#5CE1E6'));
+      gl.uniforms.uBase.value.set(cssVar('--p-base', '#16181D')); gl.uniforms.uHot.value.set(cssVar('--p-hot', '#0B9AA1'));
       gl.mat.blending = cssVar('--p-blend', 'add') === 'normal' ? THREE.NormalBlending : THREE.AdditiveBlending; gl.mat.needsUpdate = true;
     }
-    try { localStorage.setItem('yug-mode', id); } catch (e) {}
   };
-  apply(saved === 'light' ? 'light' : 'dark');
+  apply(saved === 'dark' ? 'dark' : 'light');
   btn.addEventListener('click', () => {
     const next = root.dataset.yt === 'light' ? 'dark' : 'light';
     const r = btn.getBoundingClientRect(); root.style.setProperty('--vx', r.left + r.width / 2 + 'px'); root.style.setProperty('--vy', r.top + r.height / 2 + 'px');
     if (document.startViewTransition && !reduce) document.startViewTransition(() => apply(next)); else apply(next);
+    try { localStorage.setItem('yug-mode2', next); } catch (e) {}
   });
 }
 
