@@ -22,8 +22,7 @@
 <canvas id="gl" aria-hidden="true"></canvas>
 <div class="grain" aria-hidden="true"></div>
 <div class="theme" id="theme">
-  <div class="theme-panel" id="themePanel" hidden><p>Colour theme</p><div id="themeList"></div></div>
-  <button class="theme-btn" id="themeBtn" aria-expanded="false" aria-controls="themePanel" data-cursor="Theme"><i class="sw"></i><span id="themeName">Paper &amp; Ember</span></button>
+  <button class="theme-btn" id="themeBtn" type="button" aria-label="Switch to light mode" data-cursor="Mode"><span class="i-moon" data-ic="moon"></span><span class="i-sun" data-ic="sun"></span></button>
 </div>
 <a href="#top" class="ring" aria-label="Back to top" data-cursor="Top"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="ring-bg"/><circle cx="24" cy="24" r="22" class="ring-fg" id="ringFg"/></svg><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg></a>
 <div class="cursor" aria-hidden="true"><div class="c-dot"></div><div class="c-ring"><span class="c-label"></span></div></div>
@@ -42,14 +41,14 @@
 </header>
 
 <div class="menu" id="menu" hidden>
-  <a href="#divisions">Divisions</a><a href="#intelligence">Automation</a><a href="#sales-ai">Sales AI</a><a href="#services">Services</a><a href="#process">Process</a><a href="#contact">Contact</a>
+  <a href="#how">How it works</a><a href="#divisions">Divisions</a><a href="#intelligence">Automation</a><a href="#sales-ai">Sales AI</a><a href="#services">Services</a><a href="#process">Process</a><a href="#contact">Contact</a>
 </div>
 
 <main id="top">
 
 <section class="hero">
   <div class="hero-meta">
-    <span>AI automation</span><span>Engineering</span><span>Products</span>
+    <span data-ic="bot">AI automation</span><span data-ic="code">Engineering</span><span data-ic="box">Products</span>
   </div>
   <h1 class="hero-title" aria-label="Era One of intelligent business">
     <span class="line"><span class="split">Era</span> <em class="split serif">One</em></span>
@@ -70,6 +69,61 @@
   <div class="shape-tag"><span class="dot"></span><span id="shapeName">Orb</span></div>
 </section>
 
+<section class="how" id="how">
+  <div class="sec-head">
+    <p class="label">How it works</p>
+    <h2>See it <em class="serif">work.</em></h2>
+    <p class="sec-sub">No tech knowledge needed. This is what happens when a customer messages your business.</p>
+  </div>
+  <div class="flow" id="flow">
+    <svg class="flow-wires" id="flowWires" aria-hidden="true"></svg>
+    <div class="flow-col flow-in" id="flowIn">
+      <div class="fnode" data-ic="message-circle"><b>WhatsApp</b></div>
+      <div class="fnode" data-ic="phone"><b>Phone call</b></div>
+      <div class="fnode" data-ic="globe"><b>Website chat</b></div>
+      <div class="fnode" data-ic="camera"><b>Instagram</b></div>
+      <div class="fnode" data-ic="mail"><b>Email</b></div>
+    </div>
+    <div class="flow-core" id="flowCore">
+      <div class="core-ring"><i></i><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg></div>
+      <b>YugOne AI</b>
+      <div class="core-log" aria-live="polite"><p class="cl-in" id="logIn">&nbsp;</p><p class="cl-out" id="logOut">&nbsp;</p></div>
+    </div>
+    <div class="flow-col flow-out" id="flowOut">
+      <div class="fnode" data-ic="send"><b>Replies instantly</b></div>
+      <div class="fnode" data-ic="calendar-check"><b>Books the meeting</b></div>
+      <div class="fnode" data-ic="sheet"><b>Updates your sheet</b></div>
+      <div class="fnode" data-ic="receipt"><b>Sends quote or invoice</b></div>
+      <div class="fnode" data-ic="bell"><b>Alerts your team</b></div>
+    </div>
+  </div>
+  <ol class="flow-steps" id="flowSteps">
+    <li><i>1</i><b>A customer reaches out</b><span>On WhatsApp, a call, your website, Instagram or email.</span></li>
+    <li><i>2</i><b>The AI understands</b><span>It reads the message and knows your prices, products and timings.</span></li>
+    <li><i>3</i><b>It does the work</b><span>Replies, books, updates your records and sends documents.</span></li>
+    <li><i>4</i><b>Your team steps in when needed</b><span>Hot leads and tricky questions go to a person, with the full chat.</span></li>
+  </ol>
+  <div class="tools">
+    <p>Works alongside the apps you already use</p>
+    <div class="tools-row"><div class="tools-in" id="tools"></div></div>
+  </div>
+</section>
+
+<section class="compare" id="compare">
+  <div class="sec-head">
+    <p class="label">Before and after</p>
+    <h2>Same team,<br><em class="serif">less busywork.</em></h2>
+    <p class="sec-sub">Flip the switch to see what changes in a normal working day.</p>
+  </div>
+  <div class="cmp-toggle" id="cmpToggle" role="group" aria-label="Compare">
+    <button type="button" data-v="0" aria-pressed="true">Without automation</button>
+    <button type="button" data-v="1" aria-pressed="false">With YugOne</button>
+    <span class="knob" aria-hidden="true"></span>
+  </div>
+  <div class="cmp-grid" id="cmpGrid" data-on="0"></div>
+  <p class="cmp-note">Illustration of a typical day, not measured results.</p>
+</section>
+
 <section class="divisions" id="divisions">
   <div class="sec-head">
     <p class="label">Three divisions, one team</p>
@@ -78,18 +132,21 @@
   <div class="stack">
     <article class="dcard spot" style="--c:#FF6B2C">
       <div class="dcard-top"><span>Intelligence</span><span>AI + automation</span></div>
+      <div class="dill dill-ai" aria-hidden="true"><div class="dl-msg in">Is this available in blue?</div><div class="dl-bot"><span class="dl-av">AI</span><div class="dl-msg out">Yes! 2 left in blue. Want me to reserve one and send a payment link?</div></div><div class="dl-tags"><span>Reply in 3s</span><span>Lead saved</span></div></div>
       <h3>AI that does<br>the work.</h3>
-      <ul><li>WhatsApp automation</li><li>AI voice and chat agents</li><li>Lead capture and follow-up</li><li>CRM, email and workflow automation</li><li>RAG knowledge assistants</li></ul>
+      <ul><li data-ic="message-circle">WhatsApp automation</li><li data-ic="mic">AI voice and chat agents</li><li data-ic="users">Lead capture and follow-up</li><li data-ic="workflow">CRM, email and workflow automation</li><li data-ic="brain-circuit">RAG knowledge assistants</li></ul>
     </article>
     <article class="dcard light spot" style="--c:#0B0C0E">
       <div class="dcard-top"><span>Engineering</span><span>Software + cloud</span></div>
+      <div class="dill dill-eng" aria-hidden="true"><div class="dl-win"><div class="dl-bar"><i></i><i></i><i></i></div><div class="dl-body"><div class="dl-side"><i></i><i></i><i></i><i></i></div><div class="dl-main"><i class="w1"></i><i class="w2"></i><div class="dl-cards"><i></i><i></i><i></i></div><i class="w3"></i></div></div></div><div class="dl-phone"><i></i><i></i><i></i></div></div>
       <h3>Software built<br>to last.</h3>
-      <ul><li>Custom web and mobile apps</li><li>SaaS and MVP development</li><li>APIs and system integration</li><li>Cloud and DevOps</li><li>UI/UX and product design</li></ul>
+      <ul><li data-ic="smartphone">Custom web and mobile apps</li><li data-ic="rocket">SaaS and MVP development</li><li data-ic="plug">APIs and system integration</li><li data-ic="cloud">Cloud and DevOps</li><li data-ic="pen-tool">UI/UX and product design</li></ul>
     </article>
     <article class="dcard dark spot" style="--c:#FF6B2C">
       <div class="dcard-top"><span>Products</span><span>Our own SaaS</span></div>
+      <div class="dill dill-prod" aria-hidden="true"><div class="dl-dash"><div class="dl-kpis"><div><small>Leads today</small><b>128</b></div><div><small>Replied</small><b>100%</b></div><div><small>Meetings</small><b>14</b></div></div><svg viewBox="0 0 300 110" preserveAspectRatio="none"><path class="dl-area" d="M0 95 C40 90 60 70 90 72 S140 50 170 52 S230 20 300 14 V110 H0Z"/><path class="dl-line" d="M0 95 C40 90 60 70 90 72 S140 50 170 52 S230 20 300 14"/></svg><small class="dl-demo">Sample dashboard</small></div></div>
       <h3>Products<br>we run.</h3>
-      <ul><li>YugOne Sales AI, our first product</li><li>Own name, endorsed by YugOne</li><li>Product engineering and operations</li><li>More products in development</li></ul>
+      <ul><li data-ic="bot">YugOne Sales AI, our first product</li><li data-ic="layers">Own name, endorsed by YugOne</li><li data-ic="zap">Product engineering and operations</li><li data-ic="box">More products in development</li></ul>
     </article>
   </div>
 </section>
@@ -103,6 +160,14 @@
     </div>
     <div class="intel-track" id="intelTrack"></div>
   </div>
+</section>
+
+<section class="who" id="who">
+  <div class="sec-head">
+    <p class="label">Who it's for</p>
+    <h2>Built for businesses<br><em class="serif">like yours.</em></h2>
+  </div>
+  <div class="who-grid" id="whoGrid"></div>
 </section>
 
 <section class="sales" id="sales-ai">
@@ -151,11 +216,11 @@
   </div>
   <div class="steps">
     <svg class="steps-line" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true"><path id="stepPath" d="M0 2H1000"/></svg>
-    <div class="step"><b>Discover</b><p>Goals, users, workflows and constraints. You get a clear scope.</p></div>
-    <div class="step"><b>Design</b><p>Solution, UX flows and a delivery plan with milestones.</p></div>
-    <div class="step"><b>Engineer</b><p>Built in short cycles, with a live demo every week.</p></div>
-    <div class="step"><b>Deploy</b><p>Release, monitoring, documentation and handover.</p></div>
-    <div class="step"><b>Evolve</b><p>Measure, improve and support as you grow.</p></div>
+    <div class="step"><span class="st-ic" data-ic="search"></span><b>Discover</b><p>Goals, users, workflows and constraints. You get a clear scope.</p><small class="st-get">You get: A clear scope and quote</small></div>
+    <div class="step"><span class="st-ic" data-ic="pen-tool"></span><b>Design</b><p>Solution, UX flows and a delivery plan with milestones.</p><small class="st-get">You get: Screens you can click through</small></div>
+    <div class="step"><span class="st-ic" data-ic="code"></span><b>Engineer</b><p>Built in short cycles, with a live demo every week.</p><small class="st-get">You get: A working demo every week</small></div>
+    <div class="step"><span class="st-ic" data-ic="rocket"></span><b>Deploy</b><p>Release, monitoring, documentation and handover.</p><small class="st-get">You get: Your system live, team trained</small></div>
+    <div class="step"><span class="st-ic" data-ic="trending-up"></span><b>Evolve</b><p>Measure, improve and support as you grow.</p><small class="st-get">You get: Ongoing support and upgrades</small></div>
   </div>
 </section>
 
@@ -191,7 +256,7 @@
     <div><p class="label">Local time</p><span id="clock2">--:--</span><a href="#top" class="totop" data-cursor="Top">Back to top ↑</a></div>
   </div>
   <div class="wordmark skew" aria-hidden="true">Yug<b>ONE</b></div>
-  <div class="foot-base"><span>© 2026 YugOne · yug1.ai</span><span>Prototype v4 · design review</span></div>
+  <div class="foot-base"><span>© 2026 YugOne · yug1.ai</span><span>Prototype v5 · design review</span></div>
 </footer>
 
 </main>

@@ -1,4 +1,5 @@
 import * as THREE from '../lib/three.min.js';
+import { icon } from './icons.js';
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -10,25 +11,25 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 
 /* ---------- content ---------- */
 const automations = [
-  { t: 'WhatsApp automation', d: 'Auto-replies, broadcasts, catalogues, payments and follow-ups on the WhatsApp Business API.', v: 'bubbles' },
-  { t: 'AI voice agents', d: 'Agents that take and make calls, answer questions and book appointments.', v: 'wave' },
-  { t: 'Lead capture and follow-up', d: 'Every lead from ads, forms and chat answered, scored and nurtured.', v: 'flow' },
-  { t: 'Support chatbots', d: 'Website and app assistants trained on your own docs and policies.', v: 'typing' },
-  { t: 'CRM and email automation', d: 'HubSpot, Zoho and Salesforce kept up to date, with sequences that send themselves.', v: 'rows' },
-  { t: 'Document processing', d: 'Invoices, forms and contracts read, checked and entered without typing.', v: 'scan' },
-  { t: 'Knowledge assistants', d: 'Private AI that answers your team from company files, with access control.', v: 'nodes' },
-  { t: 'Workflow automation', d: 'Custom flows across your apps, with approvals and a human in the loop.', v: 'flow' }
+  { t: 'WhatsApp automation', d: 'Auto-replies, broadcasts, catalogues, payments and follow-ups on the WhatsApp Business API.', e: 'A customer asks “Is this in stock?” and gets the answer plus a payment link.', v: 'bubbles' },
+  { t: 'AI voice agents', d: 'Agents that take and make calls, answer questions and book appointments.', e: 'Someone calls at 9 PM. The agent answers and books them in for tomorrow.', v: 'wave' },
+  { t: 'Lead capture and follow-up', d: 'Every lead from ads, forms and chat answered, scored and nurtured.', e: 'A lead from your Facebook ad gets a message in seconds, not the next day.', v: 'flow' },
+  { t: 'Support chatbots', d: 'Website and app assistants trained on your own docs and policies.', e: '“What’s your return policy?” answered instantly from your own policy page.', v: 'typing' },
+  { t: 'CRM and email automation', d: 'HubSpot, Zoho and Salesforce kept up to date, with sequences that send themselves.', e: 'Every chat becomes a contact in your CRM, with notes, without typing.', v: 'rows' },
+  { t: 'Document processing', d: 'Invoices, forms and contracts read, checked and entered without typing.', e: 'A photo of an invoice becomes a row in your accounts sheet.', v: 'scan' },
+  { t: 'Knowledge assistants', d: 'Private AI that answers your team from company files, with access control.', e: 'Staff ask “How many leave days do I have?” and get the answer from HR files.', v: 'nodes' },
+  { t: 'Workflow automation', d: 'Custom flows across your apps, with approvals and a human in the loop.', e: 'New order, stock checked, invoice sent, team told. All on its own.', v: 'flow' }
 ];
 const services = [
-  { t: 'AI automation and agents', d: 'WhatsApp, voice, chat and workflow automation built around how you work.', k: 'Intelligence', p: 'Work that runs itself' },
-  { t: 'Generative AI and LLM apps', d: 'Copilots, assistants and RAG knowledge systems on your own data.', k: 'Intelligence', p: 'AI on your data' },
-  { t: 'AI consulting and strategy', d: 'Find where AI pays off first, with a roadmap and cost estimate.', k: 'Intelligence', p: 'Start in the right place' },
-  { t: 'Custom web and mobile apps', d: 'Platforms, dashboards and mobile apps, designed and engineered end to end.', k: 'Engineering', p: 'Built for your users' },
-  { t: 'SaaS and MVP development', d: 'From idea to launched product: discovery, UX, build, release.', k: 'Engineering', p: 'Idea to launch' },
-  { t: 'API and system integration', d: 'Connect CRMs, ERPs, payment gateways and legacy tools into one flow.', k: 'Engineering', p: 'Everything connected' },
-  { t: 'Cloud and DevOps', d: 'Architecture, CI/CD, monitoring and reliability on AWS, GCP or Azure.', k: 'Engineering', p: 'Always up' },
-  { t: 'UI/UX and product design', d: 'Research, flows and interfaces people understand on first use.', k: 'Engineering', p: 'Clear by design' },
-  { t: 'Support and maintenance', d: 'Monitoring, improvements and help long after launch.', k: 'All divisions', p: 'We stay with you' }
+  { t: 'AI automation and agents', d: 'WhatsApp, voice, chat and workflow automation built around how you work.', ic: 'bot', k: 'Intelligence', p: 'Work that runs itself' },
+  { t: 'Generative AI and LLM apps', d: 'Copilots, assistants and RAG knowledge systems on your own data.', ic: 'sparkles', k: 'Intelligence', p: 'AI on your data' },
+  { t: 'AI consulting and strategy', d: 'Find where AI pays off first, with a roadmap and cost estimate.', ic: 'brain-circuit', k: 'Intelligence', p: 'Start in the right place' },
+  { t: 'Custom web and mobile apps', d: 'Platforms, dashboards and mobile apps, designed and engineered end to end.', ic: 'smartphone', k: 'Engineering', p: 'Built for your users' },
+  { t: 'SaaS and MVP development', d: 'From idea to launched product: discovery, UX, build, release.', ic: 'rocket', k: 'Engineering', p: 'Idea to launch' },
+  { t: 'API and system integration', d: 'Connect CRMs, ERPs, payment gateways and legacy tools into one flow.', ic: 'plug', k: 'Engineering', p: 'Everything connected' },
+  { t: 'Cloud and DevOps', d: 'Architecture, CI/CD, monitoring and reliability on AWS, GCP or Azure.', ic: 'cloud', k: 'Engineering', p: 'Always up' },
+  { t: 'UI/UX and product design', d: 'Research, flows and interfaces people understand on first use.', ic: 'pen-tool', k: 'Engineering', p: 'Clear by design' },
+  { t: 'Support and maintenance', d: 'Monitoring, improvements and help long after launch.', ic: 'headset', k: 'All divisions', p: 'We stay with you' }
 ];
 const viz = {
   bubbles: '<div class="vz-b"><i></i><i></i><i></i></div>',
@@ -40,12 +41,39 @@ const viz = {
   nodes: '<div class="vz-n"><i></i><i></i><i></i><i></i><i></i></div>'
 };
 $('#intelTrack').innerHTML = automations.map((a, i) =>
-  `<article class="panel"><span class="n">${String(i + 1).padStart(2, '0')} / 08</span><div class="viz">${viz[a.v]}</div><h3>${a.t}</h3><p>${a.d}</p></article>`).join('');
+  `<article class="panel"><span class="n">${String(i + 1).padStart(2, '0')} / 08</span><div class="viz">${viz[a.v]}</div><h3>${a.t}</h3><p>${a.d}</p><p class="ex"><b>For example</b>${a.e}</p></article>`).join('');
 $('#svc').innerHTML = services.map((s, i) =>
-  `<li data-p="${s.p}"><span class="i">${String(i + 1).padStart(2, '0')}</span><h3>${s.t}</h3><p>${s.d}</p><span class="tag">${s.k}</span></li>`).join('');
+  `<li data-p="${s.p}"><span class="i">${icon(s.ic)}${String(i + 1).padStart(2, '0')}</span><h3>${s.t}</h3><p>${s.d}</p><span class="tag">${s.k}</span></li>`).join('');
 const mq = ['AI automation', 'WhatsApp agents', 'Web apps', 'SaaS', 'Voice AI', 'Cloud', 'Integrations'];
 const mqHtml = mq.map((w, i) => i % 2 ? `<em>${w}</em><span>✦</span>` : `<span>${w}</span><span>✦</span>`).join('');
 $('#marquee').innerHTML = mqHtml + mqHtml;
+/* ---------- v5: visual explainers (content) ---------- */
+$$('[data-ic]').forEach(el => el.insertAdjacentHTML('afterbegin', icon(el.dataset.ic)));
+const tools = ['WhatsApp', 'Gmail', 'Google Sheets', 'Instagram', 'Zoho', 'HubSpot', 'Shopify', 'Razorpay', 'Salesforce', 'Slack', 'Google Calendar', 'Tally'];
+const toolsHtml = tools.map(t => `<span class="tool"><i>${t[0]}</i>${t}</span>`).join('');
+$('#tools').innerHTML = toolsHtml + toolsHtml;
+const compare = [
+  { ic: 'clock', t: 'A new lead messages you', b: 'Waits hours for a reply and often buys elsewhere.', a: 'Gets a helpful reply in seconds, day or night.', m: 'Customer waiting time', bv: 92, av: 4 },
+  { ic: 'moon', t: 'Enquiries at night or on Sunday', b: 'Pile up until Monday morning.', a: 'Answered and booked while you sleep.', m: 'Enquiries left unanswered', bv: 74, av: 3 },
+  { ic: 'keyboard', t: 'Entering orders and leads', b: 'Copied by hand into sheets, with typos.', a: 'Filled in automatically, the same way every time.', m: 'Manual typing for your team', bv: 86, av: 6 },
+  { ic: 'repeat', t: 'Follow-ups and reminders', b: 'Forgotten when the team gets busy.', a: 'Sent on time to every customer.', m: 'Follow-ups forgotten', bv: 64, av: 2 }
+];
+$('#cmpGrid').innerHTML = compare.map(c => `<article class="cmp-card" style="--bv:${c.bv}%;--av:${c.av}%">
+  <div class="cmp-top"><span class="cmp-ic">${icon(c.ic)}</span><h3>${c.t}</h3></div>
+  <div class="cmp-says"><p class="cmp-b">${icon('x', 'mk')}${c.b}</p><p class="cmp-a">${icon('check', 'mk')}${c.a}</p></div>
+  <div class="cmp-meter"><span>${c.m}</span><div class="bar"><i></i></div><div class="cmp-scale"><small>Low</small><small>High</small></div></div>
+</article>`).join('');
+const who = [
+  { ic: 'house', t: 'Real estate', c: ['Property enquiries', 'Site-visit booking', 'Follow-ups'], e: 'A buyer asks about a flat at 11 PM. The visit is booked by 11:01.' },
+  { ic: 'stethoscope', t: 'Clinics and healthcare', c: ['Appointments', 'Reminders', 'Reports on WhatsApp'], e: 'Patients book and get reminders without calling the front desk.' },
+  { ic: 'shopping-bag', t: 'Online stores', c: ['Order updates', 'Cart recovery', 'Returns'], e: '“Where is my order?” answered automatically, with tracking.' },
+  { ic: 'graduation-cap', t: 'Education and coaching', c: ['Admission enquiries', 'Fee reminders', 'Class updates'], e: 'Parents get answers and fee reminders on WhatsApp.' },
+  { ic: 'utensils', t: 'Restaurants and salons', c: ['Table and slot booking', 'Reviews', 'Offers'], e: 'Bookings fill themselves and happy guests are asked for a review.' },
+  { ic: 'briefcase', t: 'B2B and agencies', c: ['Lead scoring', 'Quotes and proposals', 'CRM updates'], e: 'Every enquiry is scored and the hot ones go straight to sales.' }
+];
+$('#whoGrid').innerHTML = who.map((w, i) => `<article class="ind spot2"><div class="ind-top"><span class="ind-ic">${icon(w.ic)}</span><span class="n">${String(i + 1).padStart(2, '0')}</span></div>
+  <h3>${w.t}</h3><ul>${w.c.map(x => `<li>${x}</li>`).join('')}</ul><p class="ind-ex"><span>${icon('message-circle')}</span>${w.e}</p></article>`).join('');
+
 
 /* ---------- split text ---------- */
 $$('.split').forEach(el => {
@@ -291,9 +319,12 @@ const cards = $$('.dcard');
 cards.forEach((c, i) => {
   c.style.zIndex = i + 1;
   if (i === cards.length - 1) return;
-  gsap.to(c, { scale: 0.92, filter: 'brightness(0.7)', ease: 'none', scrollTrigger: { trigger: cards[i + 1], start: 'top bottom', end: 'top 120px', scrub: true } });
+  gsap.fromTo(c, { scale: 1, filter: 'brightness(1)' }, { scale: 0.93, filter: 'brightness(0.62)', ease: 'power1.inOut', scrollTrigger: { trigger: cards[i + 1], start: 'top 95%', end: 'top 100px', scrub: 1.4 } });
 });
-cards.forEach(c => gsap.from($$('li', c), { y: 30, opacity: 0, stagger: 0.06, duration: 0.8, ease: 'power3', scrollTrigger: { trigger: c, start: 'top 70%' } }));
+cards.forEach(c => {
+  const parts = [$('.dcard-top', c), $('.dill', c), $('h3', c), ...$$('li', c)].filter(Boolean);
+  gsap.fromTo(parts, { opacity: 0, y: 50 }, { opacity: 1, y: 0, stagger: 0.08, ease: 'power2.out', scrollTrigger: { trigger: c, start: 'top 92%', end: 'top 30%', scrub: 1.2 } });
+});
 
 /* intelligence horizontal scroll */
 const mm = gsap.matchMedia();
@@ -415,7 +446,7 @@ if (lenis && !reduce) {
 }
 
 /* spotlight + panel tilt */
-$$('.spot, .panel').forEach(el => {
+$$('.spot, .panel, .ind, .cmp-card').forEach(el => {
   el.addEventListener('pointermove', e => {
     const r = el.getBoundingClientRect(); el.style.setProperty('--mx', (e.clientX - r.left) + 'px'); el.style.setProperty('--my', (e.clientY - r.top) + 'px');
     if (el.classList.contains('panel') && !reduce) gsap.to(el, { rotateY: ((e.clientX - r.left) / r.width - 0.5) * 8, rotateX: -((e.clientY - r.top) / r.height - 0.5) * 8, transformPerspective: 900, duration: 0.5, ease: 'power3' });
@@ -423,33 +454,100 @@ $$('.spot, .panel').forEach(el => {
   if (el.classList.contains('panel')) el.addEventListener('pointerleave', () => gsap.to(el, { rotateX: 0, rotateY: 0, duration: 0.8, ease: 'elastic.out(1,0.5)' }));
 });
 
-/* ---------- theme switcher ---------- */
+/* ---------- dark / light mode ---------- */
 {
-  const THEMES = [['paper', 'Paper & Ember', 'Light'], ['cobalt', 'Bone & Cobalt', 'Light'], ['sage', 'Sage Minimal', 'Light'], ['mono', 'Pure Mono', 'Dark'], ['forest', 'Forest & Lime', 'Dark'], ['navy', 'Navy & Sand', 'Dark'], ['graphite', 'Graphite & Aqua', 'Dark'], ['ember', 'Midnight Ember', 'Dark']];
-  const root = document.documentElement, btn = $('#themeBtn'), panel = $('#themePanel'), list = $('#themeList');
-  const sw = id => { root.dataset.yt = id; const s = getComputedStyle(root); return [s.getPropertyValue('--ember').trim(), s.getPropertyValue('--bg').trim()]; };
-  const cur = root.dataset.yt || 'paper';
-  list.innerHTML = THEMES.map(([id, name, kind]) => { const [a, b] = sw(id); return `<button class="t-opt" role="menuitemradio" data-id="${id}" aria-checked="false"><i class="sw" style="--a:${a};--b:${b}"></i>${name}<small>${kind}</small></button>`; }).join('');
-  let saved = null; try { saved = localStorage.getItem('yug-theme2'); } catch (e) {}
+  const root = document.documentElement, btn = $('#themeBtn');
+  let saved = null; try { saved = localStorage.getItem('yug-mode'); } catch (e) {}
   const apply = id => {
     root.dataset.yt = id;
-    $$('.t-opt', list).forEach(o => o.setAttribute('aria-checked', String(o.dataset.id === id)));
-    $('#themeName').textContent = (THEMES.find(t => t[0] === id) || THEMES[0])[1];
+    btn.setAttribute('aria-label', id === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
     if (gl) {
-      gl.uniforms.uBase.value.set(cssVar('--p-base', '#0A0B0E')); gl.uniforms.uHot.value.set(cssVar('--p-hot', '#E8611F'));
+      gl.uniforms.uBase.value.set(cssVar('--p-base', '#ECEFF4')); gl.uniforms.uHot.value.set(cssVar('--p-hot', '#5CE1E6'));
       gl.mat.blending = cssVar('--p-blend', 'add') === 'normal' ? THREE.NormalBlending : THREE.AdditiveBlending; gl.mat.needsUpdate = true;
     }
-    try { localStorage.setItem('yug-theme2', id); } catch (e) {}
+    try { localStorage.setItem('yug-mode', id); } catch (e) {}
   };
-  apply(THEMES.some(t => t[0] === saved) ? saved : cur);
-  const open = v => { panel.hidden = !v; btn.setAttribute('aria-expanded', String(v)); if (v) $('.t-opt[aria-checked="true"]', list)?.focus(); };
-  btn.addEventListener('click', () => open(panel.hidden));
-  list.addEventListener('click', e => {
-    const o = e.target.closest('.t-opt'); if (!o) return;
+  apply(saved === 'light' ? 'light' : 'dark');
+  btn.addEventListener('click', () => {
+    const next = root.dataset.yt === 'light' ? 'dark' : 'light';
     const r = btn.getBoundingClientRect(); root.style.setProperty('--vx', r.left + r.width / 2 + 'px'); root.style.setProperty('--vy', r.top + r.height / 2 + 'px');
-    if (document.startViewTransition && !reduce) document.startViewTransition(() => apply(o.dataset.id)); else apply(o.dataset.id);
-    open(false); btn.focus();
+    if (document.startViewTransition && !reduce) document.startViewTransition(() => apply(next)); else apply(next);
   });
-  addEventListener('keydown', e => { if (e.key === 'Escape' && !panel.hidden) { open(false); btn.focus(); } });
-  document.addEventListener('pointerdown', e => { if (!panel.hidden && !e.target.closest('#theme')) open(false); });
+}
+
+/* ---------- v5: visual explainers (motion) ---------- */
+{
+  /* how it works: wires + a live message travelling through the system */
+  const flow = $('#flow'), svg = $('#flowWires'), ring = $('#flowCore .core-ring');
+  const ins = $$('#flowIn .fnode'), outs = $$('#flowOut .fnode'), steps = $$('#flowSteps li');
+  const logIn = $('#logIn'), logOut = $('#logOut');
+  const NS = 'http://www.w3.org/2000/svg';
+  let wIn = [], wOut = [], pkt = null;
+  const rel = el => { const r = el.getBoundingClientRect(), f = flow.getBoundingClientRect(); return { l: r.left - f.left, t: r.top - f.top, r: r.right - f.left, b: r.bottom - f.top, cx: r.left - f.left + r.width / 2, cy: r.top - f.top + r.height / 2 }; };
+  const curve = (a, b, v) => v
+    ? `M${a.x} ${a.y} C${a.x} ${a.y + (b.y - a.y) / 2} ${b.x} ${b.y - (b.y - a.y) / 2} ${b.x} ${b.y}`
+    : `M${a.x} ${a.y} C${a.x + (b.x - a.x) / 2} ${a.y} ${b.x - (b.x - a.x) / 2} ${b.y} ${b.x} ${b.y}`;
+  function layout() {
+    const f = flow.getBoundingClientRect(), c = rel(ring), v = innerWidth < 900;
+    svg.setAttribute('viewBox', `0 0 ${f.width} ${f.height}`);
+    svg.innerHTML = '';
+    const mk = d => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); p.setAttribute('class', 'wire'); svg.appendChild(p); return p; };
+    wIn = ins.map(n => { const r = rel(n.querySelector('.ic')); return mk(v ? curve({ x: r.cx, y: r.b + 4 }, { x: c.cx, y: c.t }, 1) : curve({ x: rel(n).r, y: r.cy }, { x: c.l, y: c.cy })); });
+    wOut = outs.map(n => { const r = rel(n.querySelector('.ic')); return mk(v ? curve({ x: c.cx, y: rel($('#flowCore')).b + 6 }, { x: r.cx, y: r.t - 4 }, 1) : curve({ x: c.r, y: c.cy }, { x: rel(n).l, y: r.cy })); });
+    pkt = document.createElementNS(NS, 'circle'); pkt.setAttribute('r', 6); pkt.setAttribute('class', 'pkt'); pkt.style.opacity = 0; svg.appendChild(pkt);
+  }
+  const events = [
+    { i: 0, o: 1, m: '“Is the 3BHK still available?”', r: 'Site visit booked for Saturday, 11 AM' },
+    { i: 1, o: 0, m: '“Do you deliver on Sundays?”', r: 'Answered in 3 seconds with delivery slots' },
+    { i: 2, o: 3, m: '“I need a quote for 200 units”', r: 'Quote sent as a PDF' },
+    { i: 3, o: 2, m: '“Price please?”', r: 'Lead saved to your sheet, with the product they asked about' },
+    { i: 4, o: 4, m: '“My order hasn’t arrived”', r: 'Passed to your support team with the full chat', team: true }
+  ];
+  const chan = ['WhatsApp', 'Phone call', 'Website chat', 'Instagram', 'Email'];
+  const travel = (path, tl, at) => {
+    const o = { t: 0 };
+    tl.set(pkt, { opacity: 1 }, at).to(o, { t: 1, duration: 0.9, ease: 'power2.inOut', onStart: () => path.classList.add('hot'), onUpdate: () => { const L = path.getTotalLength(), p = path.getPointAtLength(o.t * L); pkt.setAttribute('cx', p.x); pkt.setAttribute('cy', p.y); } }, at).set(pkt, { opacity: 0 }, at + 0.9);
+  };
+  const stepOn = n => steps.forEach((s, m) => s.classList.toggle('on', m === n));
+  let tl = null, k = 0;
+  function run() {
+    const e = events[k]; k = (k + 1) % events.length;
+    tl = gsap.timeline({ onComplete: run });
+    tl.call(() => { [...ins, ...outs].forEach(n => n.classList.remove('on')); svg.querySelectorAll('.wire').forEach(w => w.classList.remove('hot')); ins[e.i].classList.add('on'); stepOn(0); logIn.textContent = chan[e.i] + ': ' + e.m; logOut.textContent = ' '; logOut.className = 'cl-out'; }, null, 0);
+    travel(wIn[e.i], tl, 0.3);
+    tl.call(() => { ring.classList.add('busy'); stepOn(1); logOut.textContent = 'Understanding…'; logOut.className = 'cl-out think'; }, null, 1.2);
+    tl.call(() => { stepOn(2); }, null, 2.1);
+    travel(wOut[e.o], tl, 2.1);
+    tl.call(() => { ring.classList.remove('busy'); outs[e.o].classList.add('on'); logOut.textContent = '✓ ' + e.r; logOut.className = 'cl-out done'; if (e.team) stepOn(3); }, null, 3.0);
+    tl.to({}, { duration: 2.2 }, 3.0);
+  }
+  let inView = false;
+  const start = () => {
+    layout();
+    if (reduce) { const e = events[0]; ins[0].classList.add('on'); outs[1].classList.add('on'); logIn.textContent = chan[0] + ': ' + e.m; logOut.textContent = '✓ ' + e.r; return; }
+    run(); if (!inView) tl.pause();
+  };
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(start));
+  let rz;
+  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (tl) tl.kill(); layout(); if (!reduce) { run(); if (!inView) tl.pause(); } }, 200); });
+  ScrollTrigger.create({ trigger: flow, start: 'top 85%', end: 'bottom 15%', onToggle: s => { inView = s.isActive; if (!tl) return; inView ? tl.resume() : tl.pause(); } });
+
+  gsap.from('.fnode', { opacity: 0, y: 24, stagger: 0.06, duration: 0.8, ease: 'power3', scrollTrigger: { trigger: flow, start: 'top 75%' } });
+  gsap.from('.flow-core', { opacity: 0, scale: 0.85, duration: 1, ease: 'power3', scrollTrigger: { trigger: flow, start: 'top 75%' } });
+  gsap.from('#flowSteps li', { opacity: 0, y: 30, stagger: 0.1, duration: 0.9, ease: 'power3', scrollTrigger: { trigger: '#flowSteps', start: 'top 85%' } });
+
+  /* before / after switch */
+  const grid = $('#cmpGrid'), tg = $('#cmpToggle');
+  let touched = false;
+  const setCmp = v => { grid.dataset.on = v; tg.dataset.on = v; tg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); };
+  tg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; touched = true; setCmp(+b.dataset.v); });
+  ScrollTrigger.create({ trigger: grid, start: 'top 60%', once: true, onEnter: () => setTimeout(() => { if (!touched) setCmp(1); }, 1400) });
+  gsap.from('.cmp-card', { opacity: 0, y: 40, stagger: 0.1, duration: 0.9, ease: 'power3', scrollTrigger: { trigger: grid, start: 'top 80%' } });
+
+  /* industries + tools */
+  gsap.from('.ind', { opacity: 0, y: 50, stagger: 0.08, duration: 0.9, ease: 'power3', scrollTrigger: { trigger: '#whoGrid', start: 'top 80%' } });
+
+  /* keep the particle field quiet behind the explainer sections */
+  ['.how', '.compare', '.who'].forEach(sel => ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%',
+    onToggle: s => gsap.to(state, { alpha: s.isActive ? 0.1 : (isMobile ? 0.45 : 1), duration: 0.6, overwrite: 'auto' }) }));
 }
