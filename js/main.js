@@ -551,3 +551,21 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
   ['.how', '.compare', '.who'].forEach(sel => ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%',
     onToggle: s => gsap.to(state, { alpha: s.isActive ? 0.1 : (isMobile ? 0.45 : 1), duration: 0.6, overwrite: 'auto' }) }));
 }
+
+/* ---------- v6: floating section navigator ---------- */
+{
+  const nav = $('#secnav'), links = $$('a', nav);
+  let hideT;
+  const setActive = id => {
+    links.forEach(a => a.classList.toggle('on', a.dataset.s === id));
+    nav.classList.add('peek'); clearTimeout(hideT); hideT = setTimeout(() => nav.classList.remove('peek'), 1600);
+  };
+  links.forEach(a => {
+    const sec = document.getElementById(a.dataset.s);
+    if (!sec) return;
+    ScrollTrigger.create({ trigger: sec, start: 'top 50%', end: 'bottom 50%', onToggle: s => { if (s.isActive) setActive(a.dataset.s); } });
+  });
+  links[0].classList.add('on');
+  // the alt (dark-on-light) sections flip the navigator's colours
+  ScrollTrigger.create({ trigger: '.services', start: 'top 50%', endTrigger: '.work', end: 'bottom 50%', onToggle: s => nav.classList.toggle('alt', s.isActive) });
+}

@@ -27,15 +27,22 @@
 <a href="#top" class="ring" aria-label="Back to top" data-cursor="Top"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="ring-bg"/><circle cx="24" cy="24" r="22" class="ring-fg" id="ringFg"/></svg><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg></a>
 <div class="cursor" aria-hidden="true"><div class="c-dot"></div><div class="c-ring"><span class="c-label"></span></div></div>
 
+<nav class="secnav" id="secnav" aria-label="Sections">
+  <a href="#home" data-s="home"><span>Home</span></a>
+  <a href="#manifesto" data-s="manifesto"><span>Why YugOne</span></a>
+  <a href="#how" data-s="how"><span>How it works</span></a>
+  <a href="#compare" data-s="compare"><span>Before and after</span></a>
+  <a href="#divisions" data-s="divisions"><span>What we build</span></a>
+  <a href="#intelligence" data-s="intelligence"><span>Automation</span></a>
+  <a href="#who" data-s="who"><span>Who it's for</span></a>
+  <a href="#sales-ai" data-s="sales-ai"><span>Sales AI</span></a>
+  <a href="#services" data-s="services"><span>Services</span></a>
+  <a href="#process" data-s="process"><span>Process</span></a>
+  <a href="#work" data-s="work"><span>Projects</span></a>
+  <a href="#contact" data-s="contact"><span>Contact</span></a>
+</nav>
 <header class="nav">
   <a href="#top" class="logo" aria-label="YugONE home"><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg><span>Yug<b>ONE</b></span></a>
-  <nav class="nav-links" aria-label="Main">
-    <a href="#divisions" data-cursor data-scramble>Divisions</a>
-    <a href="#intelligence" data-cursor data-scramble>Automation</a>
-    <a href="#sales-ai" data-cursor data-scramble>Sales AI</a>
-    <a href="#services" data-cursor data-scramble>Services</a>
-    <a href="#process" data-cursor data-scramble>Process</a>
-  </nav>
   <a href="#contact" class="btn-pill magnetic" data-cursor="Talk"><span>Let’s talk</span></a>
   <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button>
 </header>
@@ -46,7 +53,7 @@
 
 <main id="top">
 
-<section class="hero">
+<section class="hero" id="home">
   <div class="hero-meta">
     <span data-ic="bot">AI automation</span><span data-ic="code">Engineering</span><span data-ic="box">Products</span>
   </div>
@@ -226,13 +233,49 @@
 
 <section class="work" id="work">
   <div class="sec-head">
-    <p class="label">Selected work</p>
-    <h2>Proof through <em class="serif">projects.</em></h2>
+    <p class="label">Projects</p>
+    <h2>What we <em class="serif">make.</em></h2>
   </div>
   <div class="work-grid">
-    <a href="#contact" class="wcard tilt" data-cursor="Soon"><div class="wvis v1"></div><span>AI &amp; Automation</span><b>Case study in progress</b></a>
-    <a href="#contact" class="wcard tilt" data-cursor="Soon"><div class="wvis v2"></div><span>Custom Software</span><b>Case study in progress</b></a>
-    <a href="#contact" class="wcard tilt" data-cursor="Soon"><div class="wvis v3"></div><span>SaaS Product</span><b>Case study in progress</b></a>
+    <a href="#intelligence" class="wcard tilt" data-cursor="Explore">
+      <div class="wvis wv-ai">
+        <div class="wv-chips">
+          <span data-ic="message-circle">WhatsApp automation</span>
+          <span data-ic="mic">AI voice agents</span>
+          <span data-ic="users">Lead follow-up</span>
+          <span data-ic="bot">Support chatbots</span>
+          <span data-ic="workflow">CRM and email flows</span>
+          <span data-ic="file-scan">Document reading</span>
+        </div>
+      </div>
+      <span>AI &amp; Automation</span><b>WhatsApp, voice and workflow automation</b>
+    </a>
+    <a href="#services" class="wcard tilt" data-cursor="Explore">
+      <div class="wvis wv-sw">
+        <div class="wv-apps">
+          <div data-ic="globe"><small>Web apps</small></div>
+          <div data-ic="smartphone"><small>Mobile apps</small></div>
+          <div data-ic="layout-dashboard"><small>Dashboards</small></div>
+          <div data-ic="database"><small>CRM and ERP</small></div>
+          <div data-ic="store"><small>E-commerce</small></div>
+          <div data-ic="calendar-check"><small>Booking systems</small></div>
+          <div data-ic="layers"><small>SaaS platforms</small></div>
+          <div data-ic="plug"><small>APIs</small></div>
+          <div data-ic="cloud"><small>Cloud</small></div>
+        </div>
+      </div>
+      <span>Custom Software</span><b>Web, mobile and business software</b>
+    </a>
+    <a href="#sales-ai" class="wcard tilt" data-cursor="View">
+      <div class="wvis wv-saas">
+        <div class="wv-prod">
+          <div class="wv-brand"><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg><div><b>YugOne Sales AI</b><small>Our own product</small></div><em>Beta</em></div>
+          <div class="wv-chat"><p class="in">Hi, what's the price of the 3BHK?</p><p class="out">Starts at ₹1.2 Cr. Shall I book a visit this weekend?</p></div>
+          <div class="wv-tags"><span>Replies 24/7</span><span>Books meetings</span><span>Updates CRM</span></div>
+        </div>
+      </div>
+      <span>SaaS Product</span><b>YugOne Sales AI</b>
+    </a>
   </div>
 </section>
 
@@ -255,8 +298,8 @@
     <div><p class="label">Social</p><a href="#top">LinkedIn</a><a href="#top">Instagram</a><a href="#top">X</a></div>
     <div><p class="label">Local time</p><span id="clock2">--:--</span><a href="#top" class="totop" data-cursor="Top">Back to top ↑</a></div>
   </div>
-  <div class="wordmark skew" aria-hidden="true">Yug<b>ONE</b></div>
-  <div class="foot-base"><span>© 2026 YugOne · yug1.ai</span><span>Prototype v5 · design review</span></div>
+  <div class="wordmark skew" aria-hidden="true"><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg><span>Yug<b>ONE</b></span></div>
+  <div class="foot-base"><span>© 2026 YugOne · yug1.ai</span><span>Prototype v6 · design review</span></div>
 </footer>
 
 </main>
