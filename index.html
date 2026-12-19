@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>YugOne website prototype</title>
+<meta name="claude:search" content="A live, fully animated prototype of the YugOne company website: an AI automation, engineering and products studio. Dark, editorial look with a WebGL particle field that morphs between an orb, a neuron, an AI agent and a network as you scroll, smooth scrolling, pinned scroll scenes and a custom cursor and a colour theme switcher. Similar to award-winning agency and AI startup sites.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307080A'/%3E%3Cg transform='translate(6 4) scale(.82)' fill='none' stroke='%23EDEAE3' stroke-width='6'%3E%3Cpath d='M8 17 L19 28 L19 43 L29 53'/%3E%3Cpath d='M56 17 L45 28 L45 43 L35 53'/%3E%3Cpath d='M17 9 L27 19 L27 40 M47 9 L37 19 L37 40'/%3E%3C/g%3E%3Cpath d='M32.2 45 L36.3 49.1 L32.2 53.2 L28.1 49.1 Z' fill='%23FF6B2C'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+
+<div class="loader" id="loader" aria-hidden="true">
+  <div class="loader-top"><span>Yug<b>ONE</b></span><span>Loading the first era</span></div>
+  <div class="loader-mid"><div class="loader-mark" id="loaderMark"><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg></div><div class="loader-count"><span id="count">000</span></div></div>
+  <div class="loader-bar"><i id="bar"></i></div>
+</div>
+
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="grain" aria-hidden="true"></div>
+<div class="theme" id="theme">
+  <div class="theme-panel" id="themePanel" hidden><p>Colour theme</p><div id="themeList"></div></div>
+  <button class="theme-btn" id="themeBtn" aria-expanded="false" aria-controls="themePanel" data-cursor="Theme"><i class="sw"></i><span id="themeName">Paper &amp; Ember</span></button>
+</div>
+<a href="#top" class="ring" aria-label="Back to top" data-cursor="Top"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="22" class="ring-bg"/><circle cx="24" cy="24" r="22" class="ring-fg" id="ringFg"/></svg><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg></a>
+<div class="cursor" aria-hidden="true"><div class="c-dot"></div><div class="c-ring"><span class="c-label"></span></div></div>
+
+<header class="nav">
+  <a href="#top" class="logo" aria-label="YugONE home"><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg><span>Yug<b>ONE</b></span></a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="#divisions" data-cursor data-scramble>Divisions</a>
+    <a href="#intelligence" data-cursor data-scramble>Automation</a>
+    <a href="#sales-ai" data-cursor data-scramble>Sales AI</a>
+    <a href="#services" data-cursor data-scramble>Services</a>
+    <a href="#process" data-cursor data-scramble>Process</a>
+  </nav>
+  <a href="#contact" class="btn-pill magnetic" data-cursor="Talk"><span>Let’s talk</span></a>
+  <button class="menu-btn" id="menuBtn" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+
+<div class="menu" id="menu" hidden>
+  <a href="#divisions">Divisions</a><a href="#intelligence">Automation</a><a href="#sales-ai">Sales AI</a><a href="#services">Services</a><a href="#process">Process</a><a href="#contact">Contact</a>
+</div>
+
+<main id="top">
+
+<section class="hero">
+  <div class="hero-meta">
+    <span>AI automation</span><span>Engineering</span><span>Products</span>
+  </div>
+  <h1 class="hero-title" aria-label="Era One of intelligent business">
+    <span class="line"><span class="split">Era</span> <em class="split serif">One</em></span>
+    <span class="line small"><span class="split">of intelligent</span> <span class="rot" aria-hidden="true"><span class="rot-in"><span>business.</span><span>sales.</span><span>support.</span><span>operations.</span><span>business.</span></span></span></span>
+  </h1>
+  <div class="hero-foot">
+    <p class="hero-copy">We build AI agents, automations and software that run your sales, support and operations, while your team focuses on growth.</p>
+    <div class="hero-side">
+      <div class="clock"><span>India</span><b id="clock">--:--</b></div>
+      <a href="#manifesto" class="scroll-cue" data-cursor="Scroll"><i></i>Scroll to enter</a>
+    </div>
+  </div>
+</section>
+
+<section class="manifesto" id="manifesto">
+  <p class="label">Why YugOne</p>
+  <p class="big-text" id="manifestoText">Yug means era. Every era is defined by its tools. Ours is intelligence: software that listens, decides and acts. We build it for businesses that refuse to stand still, so every lead is answered, every task runs itself, and people do the work only people can do.</p>
+  <div class="shape-tag"><span class="dot"></span><span id="shapeName">Orb</span></div>
+</section>
+
+<section class="divisions" id="divisions">
+  <div class="sec-head">
+    <p class="label">Three divisions, one team</p>
+    <h2>What we <em class="serif">build</em></h2>
+  </div>
+  <div class="stack">
+    <article class="dcard spot" style="--c:#FF6B2C">
+      <div class="dcard-top"><span>Intelligence</span><span>AI + automation</span></div>
+      <h3>AI that does<br>the work.</h3>
+      <ul><li>WhatsApp automation</li><li>AI voice and chat agents</li><li>Lead capture and follow-up</li><li>CRM, email and workflow automation</li><li>RAG knowledge assistants</li></ul>
+    </article>
+    <article class="dcard light spot" style="--c:#0B0C0E">
+      <div class="dcard-top"><span>Engineering</span><span>Software + cloud</span></div>
+      <h3>Software built<br>to last.</h3>
+      <ul><li>Custom web and mobile apps</li><li>SaaS and MVP development</li><li>APIs and system integration</li><li>Cloud and DevOps</li><li>UI/UX and product design</li></ul>
+    </article>
+    <article class="dcard dark spot" style="--c:#FF6B2C">
+      <div class="dcard-top"><span>Products</span><span>Our own SaaS</span></div>
+      <h3>Products<br>we run.</h3>
+      <ul><li>YugOne Sales AI, our first product</li><li>Own name, endorsed by YugOne</li><li>Product engineering and operations</li><li>More products in development</li></ul>
+    </article>
+  </div>
+</section>
+
+<section class="intel" id="intelligence">
+  <div class="intel-pin">
+    <div class="intel-head">
+      <p class="label">YugOne Intelligence</p>
+      <h2>Every repetitive task,<br><em class="serif">automated.</em></h2>
+      <div class="intel-progress"><i id="intelBar"></i></div>
+    </div>
+    <div class="intel-track" id="intelTrack"></div>
+  </div>
+</section>
+
+<section class="sales" id="sales-ai">
+  <div class="sales-pin">
+    <div class="sales-copy">
+      <p class="label"><span class="status">Beta</span> A YugOne product</p>
+      <h2>YugOne<br><em class="serif">Sales AI</em></h2>
+      <p>An AI sales agent that replies to every lead in seconds on WhatsApp, web chat and email. It qualifies them, books meetings and updates your CRM, at 2 PM or 2 AM.</p>
+      <div class="sales-stats">
+        <div><b>24/7</b><span>always on</span></div>
+        <div><b>&lt;5s</b><span>first reply</span></div>
+        <div><b>0</b><span>leads ignored</span></div>
+      </div>
+      <a href="#contact" class="btn-solid magnetic" data-cursor="Demo"><span>Request a demo</span></a>
+    </div>
+    <div class="phone" aria-label="Demo conversation between a lead and YugOne Sales AI on WhatsApp">
+      <div class="phone-top"><span class="av">RS</span><div><b>Rahul S.</b><small>WhatsApp · new lead</small></div><span class="live">AI replying</span></div>
+      <div class="chat" id="chat">
+        <div class="msg in">Hi, I saw your ad. What does the 3BHK in Sector 62 cost?</div>
+        <div class="msg out">Hi Rahul! Prices start at ₹1.2 Cr. Are you planning to move within 3 months, or later?</div>
+        <div class="msg in">Within 2 months. Can I visit this weekend?</div>
+        <div class="msg out">Saturday 11 AM is free. Shall I book it?</div>
+        <div class="msg in">Yes please</div>
+        <div class="msg out">Booked ✓ Location sent. See you Saturday!</div>
+        <div class="msg sys">Lead scored Hot · Visit booked · CRM synced</div>
+      </div>
+      <p class="demo-note">Demo conversation</p>
+    </div>
+  </div>
+</section>
+
+<section class="services" id="services">
+  <div class="marquee" aria-hidden="true"><div class="marquee-inner" id="marquee"></div></div>
+  <div class="sec-head dark-ink">
+    <p class="label">Services</p>
+    <h2>Everything we <em class="serif">deliver.</em></h2>
+  </div>
+  <ol class="svc" id="svc"></ol>
+  <div class="svc-preview" id="svcPreview" aria-hidden="true"><span></span></div>
+</section>
+
+<section class="process" id="process">
+  <div class="sec-head">
+    <p class="label">How we work</p>
+    <h2>From first call to<br><em class="serif">running system.</em></h2>
+  </div>
+  <div class="steps">
+    <svg class="steps-line" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true"><path id="stepPath" d="M0 2H1000"/></svg>
+    <div class="step"><b>Discover</b><p>Goals, users, workflows and constraints. You get a clear scope.</p></div>
+    <div class="step"><b>Design</b><p>Solution, UX flows and a delivery plan with milestones.</p></div>
+    <div class="step"><b>Engineer</b><p>Built in short cycles, with a live demo every week.</p></div>
+    <div class="step"><b>Deploy</b><p>Release, monitoring, documentation and handover.</p></div>
+    <div class="step"><b>Evolve</b><p>Measure, improve and support as you grow.</p></div>
+  </div>
+</section>
+
+<section class="work" id="work">
+  <div class="sec-head">
+    <p class="label">Selected work</p>
+    <h2>Proof through <em class="serif">projects.</em></h2>
+  </div>
+  <div class="work-grid">
+    <a href="#contact" class="wcard tilt" data-cursor="Soon"><div class="wvis v1"></div><span>AI &amp; Automation</span><b>Case study in progress</b></a>
+    <a href="#contact" class="wcard tilt" data-cursor="Soon"><div class="wvis v2"></div><span>Custom Software</span><b>Case study in progress</b></a>
+    <a href="#contact" class="wcard tilt" data-cursor="Soon"><div class="wvis v3"></div><span>SaaS Product</span><b>Case study in progress</b></a>
+  </div>
+</section>
+
+<section class="cta" id="contact">
+  <p class="label">Start your era</p>
+  <h2 class="cta-title"><span>Let’s build</span><span><em class="serif">Era One.</em></span></h2>
+  <div class="cta-row">
+    <a href="#contact" class="orb-btn magnetic" data-cursor="Go"><span>Book a<br>discovery call</span></a>
+    <div class="cta-links">
+      <a href="#contact" data-cursor>Chat on WhatsApp ↗</a>
+      <a href="#contact" data-cursor>hello@yug1.ai ↗</a>
+    </div>
+  </div>
+</section>
+
+<footer class="foot">
+  <div class="foot-cols">
+    <div><p class="label">Divisions</p><a href="#divisions">Intelligence</a><a href="#divisions">Engineering</a><a href="#divisions">Products</a></div>
+    <div><p class="label">Company</p><a href="#manifesto">About</a><a href="#work">Work</a><a href="#services">Services</a><a href="#contact">Contact</a></div>
+    <div><p class="label">Social</p><a href="#top">LinkedIn</a><a href="#top">Instagram</a><a href="#top">X</a></div>
+    <div><p class="label">Local time</p><span id="clock2">--:--</span><a href="#top" class="totop" data-cursor="Top">Back to top ↑</a></div>
+  </div>
+  <div class="wordmark skew" aria-hidden="true">Yug<b>ONE</b></div>
+  <div class="foot-base"><span>© 2026 YugOne · yug1.ai</span><span>Prototype v4 · design review</span></div>
+</footer>
+
+</main>
+
+<script src="lib/gsap.min.js"></script>
+<script src="lib/ScrollTrigger.min.js"></script>
+<script src="lib/lenis.min.js"></script>
+<script src="lib/motion.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
