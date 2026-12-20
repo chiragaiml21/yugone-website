@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=19';
+import { icon, brand, brandHex } from './icons.js?v=21';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
@@ -142,7 +142,7 @@ $$('.magnetic').forEach(el => {
 
 /* ---------- WebGL particle field ---------- */
 const state = { jelly: 0, tIn: 0, tOut: 0, card: 0, morph: 0, x: isMobile ? 0 : 2.15, y: isMobile ? 1.25 : 0.05, scale: isMobile ? 0.58 : 0.92, mouse: new THREE.Vector3(9, 9, 0), alpha: 1 };
-const shapeNames = ['YugONE mark', 'Neuron', 'AI agent', 'Network', 'YugONE mark'];
+const shapeNames = ['Tiny robot', 'Hourglass of eras', 'AI agent', 'Network', 'YugONE mark', 'Three divisions'];
 /* ---------- eras of technology (hero) ---------- */
 const ERAS = [
   { s: 7, ic: 'cog', y: '1760s', w: '1760', n: 'Steam', t: 'Machines replaced muscle.' },
@@ -281,10 +281,21 @@ function initGL() {
         if (id < 14.5) { vec3 o = p; o.yz = rot(.5) * o.yz; o.xy = rot(-.3) * o.xy; float a = uTime * 1.4; return length(o - vec3(cos(a) * .56, 0., sin(a) * .56)) - .055; }
         vec3 q = p; q.xy = rot(-.1) * q.xy; return sdRBox(q - vec3(0., .01, .052), vec3(.215, .405, .012), .04);
       }
+      float sandD(vec3 p){
+        float t = fract(uTime * .12);
+        float top = max(length(p - vec3(0., .16, 0.)) - .2, p.y - (.32 - t * .14));
+        top = max(top, -p.y + .05);
+        float pile = max(length(p - vec3(0., -.62, 0.)) - (.3 + t * .05), -p.y - .46);
+        float stream = sdCap(p, vec3(0., .05, 0.), vec3(0., -.36, 0.), .01);
+        return min(min(top, pile), stream);
+      }
+      float layerTop(vec3 p){ vec3 q = p; q.yz = rot(-.55) * q.yz; q.xz = rot(.785398) * q.xz; return sdRBox(q - vec3(0., .22 + .03 * sin(uTime * 1.3), 0.), vec3(.36, .035, .36), .06); }
       float accD(float id, vec3 p){
+        if (id > 15.5 && id < 16.5) return sandD(p);
+        if (id > 16.5) return layerTop(p);
         if (id > 7.5 && id < 8.5) return keystone(p);
         if (id > 11.5 && id < 12.5) return eyeD(p);
-        if (id > 12.5) return screenD(id, p);
+        if (id > 12.5 && id < 15.5) return screenD(id, p);
         return 9.;
       }
       float shape(float id, vec3 p){
@@ -391,12 +402,25 @@ function initGL() {
           vec3 o = p; o.yz = rot(.5) * o.yz; o.xy = rot(-.3) * o.xy;
           d = min(d, length(vec2(length(o.xz) - .56, o.y)) - .02);
           d = min(d, screenD(14., p));
-        } else { // phone (mobile, 2007)
+        } else if (id < 15.5) { // phone (mobile, 2007)
           vec3 q = p; q.xy = rot(-.1) * q.xy;
           d = sdRBox(q, vec3(.27, .5, .07), .08);
           d = smax(d, -sdRBox(q - vec3(0., .01, .075), vec3(.22, .41, .03), .045), .015);
           d = min(d, screenD(15., p));
           d = smax(d, -(length(q - vec3(0., .455, .07)) - .018), .008);
+        } else if (id < 16.5) { // hourglass: Yug means era (time, and the sand of each era)
+          float r = length(p.xz);
+          float up = length((p - vec3(0., .25, 0.)) / vec3(.3, .23, .3)) - 1., dn = length((p - vec3(0., -.25, 0.)) / vec3(.3, .23, .3)) - 1.;
+          float glass = smin(min(up, dn) * .23, length(vec2(r - .03, max(abs(p.y) - .05, 0.))), .05);
+          d = abs(glass) - .01;   // a thin glass shell, so the sand inside shows through
+          d = min(d, sdRCyl(p - vec3(0., .52, 0.), .3, .03, .02));
+          d = min(d, sdRCyl(p + vec3(0., .52, 0.), .3, .03, .02));
+          d = min(d, sandD(p));
+        } else { // three stacked layers: three divisions, one team
+          vec3 q = p; q.yz = rot(-.55) * q.yz; q.xz = rot(.785398) * q.xz;
+          d = sdRBox(q - vec3(0., -.22, 0.), vec3(.36, .035, .36), .06);
+          d = min(d, sdRBox(q, vec3(.36, .035, .36), .06));
+          d = min(d, layerTop(p));
         }
         return d;
       }
@@ -688,7 +712,7 @@ function initGL() {
     if (theme !== lastTheme) { lastTheme = theme; jU.uC.value.set(cssVar('--bg', '#EEF1F5')); jU.uDark.value = theme === 'light' ? 0 : 1; mat.blending = theme === 'light' ? THREE.NormalBlending : THREE.AdditiveBlending; mat.needsUpdate = true; }
     // which shape: cards while inside the automation section, otherwise the scene's shape
     const inIntel = state.tIn > 0.5 && state.tOut < 0.5;
-    const sceneShape = [12, 9, 10, 11, 8][Math.round(state.morph)] ?? 8;
+    const sceneShape = [12, 16, 10, 11, 8, 17][Math.round(state.morph)] ?? 8;
     // hero: the tiny robot starts playing once the intro is done, and resets when you leave the hero
     const now0 = performance.now(), onH = onHero();
     if (hero.mode === 'init') { if (!onH) { resetHero(true); } else if (state.introDone) startHero(); }
@@ -769,21 +793,22 @@ function initGL() {
 /* ---------- scenes ---------- */
 function toShape(morph, x, y = 0, scale = 1) {
   if (!gl) return;
-  gsap.to(state, { morph, x: isMobile ? 0 : x, y: isMobile ? 1.25 : y, scale: isMobile ? scale * 0.55 : scale, alpha: isMobile ? (morph % 4 ? 0.45 : 1) : state.alpha, duration: reduce ? 0 : 1.8, ease: 'power3.inOut', overwrite: 'auto' });
+  state.morph = morph;
+  gsap.to(state, { x: isMobile ? 0 : x, y: isMobile ? 1.25 : y, scale: isMobile ? scale * 0.55 : scale, alpha: isMobile ? (morph === 0 || morph === 4 ? 1 : 0.45) : state.alpha, duration: reduce ? 0 : 1.8, ease: 'power3.inOut', overwrite: 'auto' });
   $('#shapeName').textContent = shapeNames[Math.round(morph)] || 'YugONE mark';
 }
 const scenes = [
   ['.hero', 0, 2.15, 0.05, 0.92],
-  ['.manifesto', 1, 1.2, -0.2, 1.05],
-  ['.divisions', 1, 2.5, 1.05, 0.55],
+  ['.manifesto', 1, () => gapX('.big-text', null), -0.1, 0.85],
+  ['.divisions', 5, 2.8, 1.5, 0.45],
   ['.intel', 2, 2.35, 1.18, 0.64],
   ['.sales', 3, () => gapX('.sales-copy p', '.phone'), -0.1, 0.62],
   ['.cta', 4, 1.6, 0, 1.1]
 ];
 // world x of the empty space between two elements (so the figure sits in the gap, never behind content)
 function gapX(a, b) {
-  const ra = $(a).getBoundingClientRect(), rb = $(b).getBoundingClientRect();
-  const sx = (ra.right + rb.left) / 2, w = Math.tan(21 * Math.PI / 180) * 6 * innerWidth / innerHeight;
+  const ra = $(a).getBoundingClientRect(), right = b ? $(b).getBoundingClientRect().left : innerWidth - 90;
+  const sx = (Math.min(ra.right, innerWidth * 0.62) + right) / 2, w = Math.tan(21 * Math.PI / 180) * 6 * innerWidth / innerHeight;
   return (sx / innerWidth * 2 - 1) * w;
 }
 scenes.forEach(([sel, m, x, y, s], i) => ScrollTrigger.create({
@@ -837,11 +862,18 @@ if (Motion) Motion.inView('.svc li', el => { Motion.animate(el, { opacity: [0, 1
 {
   const pv = $('#svcPreview'), pvT = $('span', pv);
   const px = gsap.quickTo(pv, 'x', { duration: 0.5, ease: 'power3' }), py = gsap.quickTo(pv, 'y', { duration: 0.5, ease: 'power3' });
+  let cur = null, lx = -1, ly = -1;
+  const show = li => { if (cur === li) return; cur = li; pvT.textContent = li.dataset.p; gsap.to(pv, { scale: 1, duration: 0.5, ease: 'back.out(1.6)', overwrite: true }); };
+  const hide = () => { if (!cur) return; cur = null; gsap.to(pv, { scale: 0, duration: 0.3, overwrite: true }); };
   $$('.svc li').forEach(li => {
-    li.addEventListener('pointerenter', () => { pvT.textContent = li.dataset.p; gsap.to(pv, { scale: 1, duration: 0.5, ease: 'back.out(1.6)' }); });
-    li.addEventListener('pointerleave', () => gsap.to(pv, { scale: 0, duration: 0.35 }));
-    li.addEventListener('pointermove', e => { px(e.clientX + 140); py(e.clientY); });
+    li.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(li); });
+    li.addEventListener('pointerleave', hide);
   });
+  addEventListener('pointermove', e => { lx = e.clientX; ly = e.clientY; if (cur) { px(lx + 140); py(ly); } }, { passive: true });
+  // the page can scroll under a still mouse without any leave event, so re-check what is under the pointer on scroll
+  const check = () => { if (!cur) return; const el = lx < 0 ? null : document.elementFromPoint(lx, ly); const li = el && el.closest('.svc li'); if (li) show(li); else hide(); };
+  addEventListener('scroll', check, { passive: true }); addEventListener('wheel', () => requestAnimationFrame(check), { passive: true });
+  addEventListener('pointerleave', hide); document.addEventListener('visibilitychange', hide);
 }
 
 /* process line + steps */
@@ -940,7 +972,7 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
 /* ---------- dark / light mode ---------- */
 {
   const root = document.documentElement, btn = $('#themeBtn');
-  let saved = null; try { saved = localStorage.getItem('yug-mode2'); } catch (e) {}
+  let saved = null; try { saved = localStorage.getItem('yug-theme3'); } catch (e) {}   // new key: earlier saved choices are ignored, so everyone starts in dark
   const apply = id => {
     root.dataset.yt = id;
     btn.setAttribute('aria-label', id === 'light' ? 'Switch to dark mode' : 'Switch to light mode');
@@ -953,7 +985,7 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
     const next = root.dataset.yt === 'light' ? 'dark' : 'light';
     const r = btn.getBoundingClientRect(); root.style.setProperty('--vx', r.left + r.width / 2 + 'px'); root.style.setProperty('--vy', r.top + r.height / 2 + 'px');
     if (document.startViewTransition && !reduce) document.startViewTransition(() => apply(next)); else apply(next);
-    try { localStorage.setItem('yug-mode2', next); } catch (e) {}
+    try { localStorage.setItem('yug-theme3', next); } catch (e) {}
   });
 }
 
