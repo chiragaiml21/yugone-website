@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=18';
+import { icon, brand, brandHex } from './icons.js?v=19';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
@@ -777,12 +777,18 @@ const scenes = [
   ['.manifesto', 1, 1.2, -0.2, 1.05],
   ['.divisions', 1, 2.5, 1.05, 0.55],
   ['.intel', 2, 2.35, 1.18, 0.64],
-  ['.sales', 3, 0.3, -0.1, 0.72],
+  ['.sales', 3, () => gapX('.sales-copy p', '.phone'), -0.1, 0.62],
   ['.cta', 4, 1.6, 0, 1.1]
 ];
+// world x of the empty space between two elements (so the figure sits in the gap, never behind content)
+function gapX(a, b) {
+  const ra = $(a).getBoundingClientRect(), rb = $(b).getBoundingClientRect();
+  const sx = (ra.right + rb.left) / 2, w = Math.tan(21 * Math.PI / 180) * 6 * innerWidth / innerHeight;
+  return (sx / innerWidth * 2 - 1) * w;
+}
 scenes.forEach(([sel, m, x, y, s], i) => ScrollTrigger.create({
   trigger: sel, start: 'top 55%', end: 'bottom 45%',
-  onEnter: () => toShape(m, x, y, s), onEnterBack: () => toShape(m, x, y, s)
+  onEnter: () => toShape(m, typeof x === 'function' ? x() : x, y, s), onEnterBack: () => toShape(m, typeof x === 'function' ? x() : x, y, s)
 }));
 // dim the field over light sections
 ScrollTrigger.create({ trigger: '.services', start: 'top 60%', endTrigger: '.work', end: 'bottom 40%', onToggle: self => gsap.to(state, { alpha: self.isActive ? 0 : 1, duration: 0.6 }) });

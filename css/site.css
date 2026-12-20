@@ -674,3 +674,32 @@ section{padding:clamp(64px,9vh,108px) var(--pad)}
 .flow-steps{gap:16px}
 section{padding:clamp(56px,8vh,96px) var(--pad)}
 .how{padding-bottom:clamp(40px,6vh,64px)}
+/* v16: automation cards (visual in its own row, no overlap), Sales AI phone, project cards */
+.intel-track{align-items:stretch}
+.panel{height:auto;min-height:0;padding:22px 22px 20px}
+.panel .viz{top:0;left:0;right:0;height:76px;margin:14px 0 4px}
+.panel h3{margin-top:auto;padding-top:14px}
+.vz-t{margin-top:16px}
+.sales-pin{grid-template-columns:minmax(0,1fr) minmax(0,1fr);max-width:1320px;margin:0 auto}
+.sales-copy>p{max-width:440px}
+.phone{justify-self:end;width:min(320px,100%);padding:12px}
+.phone-top{padding:8px 8px 12px}
+.chat{min-height:0;height:min(44vh,340px);overflow:hidden;justify-content:flex-end;padding:14px 4px 6px}
+.msg{font-size:13px;padding:9px 12px;border-radius:16px}
+.work-grid{align-items:stretch}
+.wvis{aspect-ratio:auto;height:clamp(250px,32vh,320px);padding:18px;border-radius:20px}
+.wv-chips{gap:7px}
+.wv-chips span{padding:6px 12px 6px 7px;font-size:12.5px;border-radius:12px;gap:10px}
+.wv-chips .ic,.wv-chips .bt{width:26px;height:26px;padding:5px}
+.wv-apps{gap:10px 8px}
+.wv-apps .ic{max-width:46px}
+.wv-apps small{font-size:11px}
+.wv-prod{padding:14px;gap:12px;border-radius:16px}
+.wv-brand .km{width:30px;height:30px}
+.wv-brand b{font-size:15px}
+.wv-chat p{font-size:12.5px;padding:8px 11px}
+.chat{height:auto;overflow:visible;justify-content:flex-start}
+.wvis{height:clamp(300px,40vh,350px);padding:16px}
+.wv-chips{gap:6px}.wv-chips span{padding:5px 12px 5px 6px}
+.wv-apps{gap:8px 8px}.wv-apps div{gap:5px}.wv-apps .ic{max-width:40px}
+@media (max-width:900px){.sales-pin{grid-template-columns:1fr}.phone{justify-self:center}}
