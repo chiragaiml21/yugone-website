@@ -884,3 +884,6 @@ html[data-yt="dark"]{--glass:rgba(28,31,37,.94)}
 .flow-steps li.done i{border-color:var(--ember);color:var(--ember)}
 .flow-steps b,.flow-steps span{transition:opacity .5s}
 .flow-steps li:not(.on):not(.done) b{opacity:.75}
+/* v27: app tiles in the Custom Software card (percent padding was measured from the column, so icons collapsed) */
+.wv-apps .ic{width:44px;height:44px;max-width:none;padding:11px}
+@media (max-width:760px){.wv-apps .ic{width:40px;height:40px;padding:10px}}

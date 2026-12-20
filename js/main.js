@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=26';
+import { icon, brand, brandHex } from './icons.js?v=27';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis } = window;
@@ -893,8 +893,14 @@ if (reduce) {
   $('#loader').remove(); if (gl) gl.uniforms.uIntro.value = 1; $('.hero').classList.add('is-live'); state.introDone = true; boot();
 } else {
   document.body.classList.add('loading'); lenis?.stop();
-  const wait = Math.max(0, 1950 - performance.now()) / 1000;
-  gsap.timeline({ delay: wait })
+  // open the page only once the eras sequence has fully played (it starts at first paint, which can be late on a slow
+  // connection), then hold on "Era One" for a beat
+  const roll = $('#loader .ld-list'), anim = roll && roll.getAnimations ? roll.getAnimations()[0] : null;
+  const played = anim && anim.playState !== 'finished' ? anim.finished.catch(() => {}) : Promise.resolve();
+  Promise.race([played, new Promise(r => setTimeout(r, 6000))]).then(() => outro(0.55));
+}
+function outro(hold) {
+  gsap.timeline({ delay: hold })
     .call(boot)   // layout work happens behind the loader, not during the reveal
     .to('#loader .ld-mid, #loader .ld-rail, #loader .loader-top', { y: -24, opacity: 0, duration: 0.45, stagger: 0.04, ease: 'power2.in' })
     .to('#loader', { yPercent: -100, duration: 0.85, ease: 'expo.inOut', onStart: () => { lenis?.start(); intro(); } }, '-=0.2')
