@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=27';
+import { icon, brand, brandHex } from './icons.js?v=28';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis } = window;
@@ -823,8 +823,8 @@ reveal('.svc li', 40, 0.8);
   const pv = $('#svcPreview'), pvT = $('span', pv);
   const px = gsap.quickTo(pv, 'x', { duration: 0.5, ease: 'power3' }), py = gsap.quickTo(pv, 'y', { duration: 0.5, ease: 'power3' });
   let cur = null, lx = -1, ly = -1;
-  const show = li => { if (cur === li) return; cur = li; pvT.textContent = li.dataset.p; gsap.to(pv, { scale: 1, duration: 0.5, ease: 'back.out(1.6)', overwrite: true }); };
-  const hide = () => { if (!cur) return; cur = null; gsap.to(pv, { scale: 0, duration: 0.3, overwrite: true }); };
+  const show = li => { if (cur === li) return; if (!cur && lx >= 0) gsap.set(pv, { x: lx + 140, y: ly }); cur = li; pvT.textContent = li.dataset.p; gsap.to(pv, { scale: 1, duration: 0.5, ease: 'back.out(1.6)', overwrite: 'auto' }); };
+  const hide = () => { if (!cur) return; cur = null; gsap.to(pv, { scale: 0, duration: 0.3, overwrite: 'auto' }); };   // 'auto' only replaces the scale tween, so the follow keeps working
   $$('.svc li').forEach(li => {
     li.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') show(li); });
     li.addEventListener('pointerleave', hide);
