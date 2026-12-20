@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307080A'/%3E%3Cg transform='translate(6 4) scale(.82)' fill='none' stroke='%23EDEAE3' stroke-width='6'%3E%3Cpath d='M8 17 L19 28 L19 43 L29 53'/%3E%3Cpath d='M56 17 L45 28 L45 43 L35 53'/%3E%3Cpath d='M17 9 L27 19 L27 40 M47 9 L37 19 L37 40'/%3E%3C/g%3E%3Cpath d='M32.2 45 L36.3 49.1 L32.2 53.2 L28.1 49.1 Z' fill='%23FF6B2C'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=21">
+<link rel="stylesheet" href="css/site.css?v=22">
 </head>
 <body>
 
@@ -62,6 +62,7 @@
     <span class="line"><span class="split">Era</span> <em class="split serif">One</em></span>
     <span class="line small"><span class="split">of intelligent</span> <span class="rot" aria-hidden="true"><span class="rot-in"><span>business.</span><span>sales.</span><span>support.</span><span>operations.</span><span>business.</span></span></span></span>
   </h1>
+  <div class="hero-stage" aria-hidden="true"></div>
   <div class="hero-foot">
     <p class="hero-copy">We build AI agents, automations and software that run your sales, support and operations, while your team focuses on growth.</p>
     <div class="hero-side">
@@ -222,13 +223,15 @@
     <p class="label">How we work</p>
     <h2>From first call to<br><em class="serif">running system.</em></h2>
   </div>
-  <div class="steps">
-    <svg class="steps-line" viewBox="0 0 1000 4" preserveAspectRatio="none" aria-hidden="true"><path id="stepPath" d="M0 2H1000"/></svg>
-    <div class="step"><span class="st-ic" data-ic="search"></span><b>Discover</b><p>Goals, users, workflows and constraints. You get a clear scope.</p><small class="st-get">You get: A clear scope and quote</small></div>
-    <div class="step"><span class="st-ic" data-ic="pen-tool"></span><b>Design</b><p>Solution, UX flows and a delivery plan with milestones.</p><small class="st-get">You get: Screens you can click through</small></div>
-    <div class="step"><span class="st-ic" data-ic="code"></span><b>Engineer</b><p>Built in short cycles, with a live demo every week.</p><small class="st-get">You get: A working demo every week</small></div>
-    <div class="step"><span class="st-ic" data-ic="rocket"></span><b>Deploy</b><p>Release, monitoring, documentation and handover.</p><small class="st-get">You get: Your system live, team trained</small></div>
-    <div class="step"><span class="st-ic" data-ic="trending-up"></span><b>Evolve</b><p>Measure, improve and support as you grow.</p><small class="st-get">You get: Ongoing support and upgrades</small></div>
+  <div class="tl" id="tl">
+    <div class="tl-track" aria-hidden="true"><i class="tl-fill"></i></div>
+    <ol class="tl-steps">
+      <li class="tl-step"><span class="tl-node"><span class="st-ic" data-ic="search"></span></span><div class="tl-body"><small class="tl-when">01 · Day 1</small><b>Discover</b><p>Goals, users, workflows and constraints.</p><small class="st-get">You get: A clear scope and quote</small></div></li>
+      <li class="tl-step"><span class="tl-node"><span class="st-ic" data-ic="pen-tool"></span></span><div class="tl-body"><small class="tl-when">02 · Week 1</small><b>Design</b><p>Solution, UX flows and a delivery plan with milestones.</p><small class="st-get">You get: Screens you can click through</small></div></li>
+      <li class="tl-step"><span class="tl-node"><span class="st-ic" data-ic="code"></span></span><div class="tl-body"><small class="tl-when">03 · Weekly sprints</small><b>Engineer</b><p>Built in short cycles, with a live demo every week.</p><small class="st-get">You get: A working demo every week</small></div></li>
+      <li class="tl-step"><span class="tl-node"><span class="st-ic" data-ic="rocket"></span></span><div class="tl-body"><small class="tl-when">04 · Launch</small><b>Deploy</b><p>Release, monitoring, documentation and handover.</p><small class="st-get">You get: Your system live, team trained</small></div></li>
+      <li class="tl-step"><span class="tl-node"><span class="st-ic" data-ic="trending-up"></span></span><div class="tl-body"><small class="tl-when">05 · Ongoing</small><b>Evolve</b><p>Measure, improve and support as you grow.</p><small class="st-get">You get: Ongoing support and upgrades</small></div></li>
+    </ol>
   </div>
 </section>
 
@@ -309,6 +312,6 @@
 <script src="lib/ScrollTrigger.min.js"></script>
 <script src="lib/lenis.min.js"></script>
 <script src="lib/motion.js"></script>
-<script type="module" src="js/main.js?v=21"></script>
+<script type="module" src="js/main.js?v=22"></script>
 </body>
 </html>

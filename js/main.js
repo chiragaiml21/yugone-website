@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=21';
+import { icon, brand, brandHex } from './icons.js?v=22';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis, Motion } = window;
@@ -552,7 +552,12 @@ function initGL() {
   /* hero: a tiny robot plays with the page (tips a letter over, kicks the era chips, tilts the clock, sits on "One"),
      and every so often walks back to the middle and morphs through the eras of technology */
   const ROBOT_S = isMobile ? 0.6 : 0.44, SHOW_S = isMobile ? 0.76 : 0.78;
-  const homeY = () => (isMobile ? -0.91 : 0);
+  // on phones the robot lives in the empty stage under the title, so it never covers the headline
+  const homeY = () => {
+    const st = isMobile && $('.hero-stage'); if (!st) return 0;
+    const r = st.getBoundingClientRect(), cy = r.top + window.scrollY + r.height / 2;
+    return -(cy / innerHeight * 2 - 1) * Math.tan(21 * Math.PI / 180) * 6.0 - state.y;
+  };
   const hero = { mode: 'init', run: 0, shape: 12, rx: 0, ry: homeY(), rs: ROBOT_S, hy: 0, arm: 0, face: 0, walking: false, busy: false, over: false, hopT: 0, vx: 0, pfx: null, lean: 0, chars: null, frame: 0, touched: new Set() };
   const onHero = () => sy < innerHeight * 0.45 && state.morph < 0.5;
   const HH = () => Math.tan(21 * Math.PI / 180) * 6.0;
@@ -876,12 +881,28 @@ if (Motion) Motion.inView('.svc li', el => { Motion.animate(el, { opacity: [0, 1
   addEventListener('pointerleave', hide); document.addEventListener('visibilitychange', hide);
 }
 
-/* process line + steps */
+/* process timeline: the line fills as you scroll and each step lights up when the line reaches it
+   (desktop pins the section; phones get a vertical line on the left) */
 {
-  const path = $('#stepPath'), len = 1000;
-  gsap.set(path, { strokeDasharray: len, strokeDashoffset: len });
-  gsap.to(path, { strokeDashoffset: 0, ease: 'none', scrollTrigger: { trigger: '.steps', start: 'top 75%', end: 'bottom 55%', scrub: true } });
-  gsap.from('.step', { y: 40, opacity: 0, stagger: 0.12, duration: 1, ease: 'power3', scrollTrigger: { trigger: '.steps', start: 'top 75%' } });
+  const tl = $('#tl'), track = $('.tl-track', tl), fill = $('.tl-fill', tl), steps = $$('.tl-step', tl);
+  const vertical = () => innerWidth <= 860;
+  let marks = [];
+  const layout = () => {
+    const box = tl.getBoundingClientRect(), c = steps.map(s => { const r = $('.tl-node', s).getBoundingClientRect(); return [r.left + r.width / 2 - box.left, r.top + r.height / 2 - box.top]; });
+    const f = c[0], l = c[c.length - 1];
+    if (vertical()) { Object.assign(track.style, { left: f[0] - 1 + 'px', top: f[1] + 'px', width: '2px', height: l[1] - f[1] + 'px' }); marks = c.map(p => (p[1] - f[1]) / (l[1] - f[1])); }
+    else { Object.assign(track.style, { left: f[0] + 'px', top: f[1] - 1 + 'px', height: '2px', width: l[0] - f[0] + 'px' }); marks = c.map(p => (p[0] - f[0]) / (l[0] - f[0])); }
+  };
+  const set = p => {
+    fill.style.transform = (vertical() ? 'scaleY(' : 'scaleX(') + p + ')';
+    steps.forEach((s, i) => s.classList.toggle('on', p >= marks[i] - 0.015));
+  };
+  layout(); set(reduce ? 1 : 0);
+  addEventListener('resize', () => { layout(); });
+  if (!reduce) {
+    if (vertical()) ScrollTrigger.create({ trigger: tl, start: 'top 72%', end: 'bottom 62%', scrub: 0.4, onUpdate: s => set(s.progress) });
+    else ScrollTrigger.create({ trigger: '.process', start: 'top top', end: '+=120%', pin: true, scrub: 0.5, onUpdate: s => set(Math.min(1, s.progress * 1.15)) });
+  }
 }
 
 /* work tilt */
