@@ -7,16 +7,18 @@
 <meta name="claude:search" content="A live, fully animated prototype of the YugOne company website: an AI automation, engineering and products studio. Dark, editorial look with a WebGL particle field that morphs between an orb, a neuron, an AI agent and a network as you scroll, smooth scrolling, pinned scroll scenes and a custom cursor and a colour theme switcher. Similar to award-winning agency and AI startup sites.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&family=Inter:wght@400;500&family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400&display=swap"></noscript>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2307080A'/%3E%3Cg transform='translate(6 4) scale(.82)' fill='none' stroke='%23EDEAE3' stroke-width='6'%3E%3Cpath d='M8 17 L19 28 L19 43 L29 53'/%3E%3Cpath d='M56 17 L45 28 L45 43 L35 53'/%3E%3Cpath d='M17 9 L27 19 L27 40 M47 9 L37 19 L37 40'/%3E%3C/g%3E%3Cpath d='M32.2 45 L36.3 49.1 L32.2 53.2 L28.1 49.1 Z' fill='%23FF6B2C'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="css/site.css?v=22">
+<link rel="stylesheet" href="css/site.css?v=23">
+<link rel="modulepreload" href="js/app.js?v=23">
 </head>
 <body>
 
 <div class="loader" id="loader" aria-hidden="true">
-  <div class="loader-top"><span>Yug<b>ONE</b></span><span>Loading the first era</span></div>
-  <div class="loader-mid"><div class="loader-mark" id="loaderMark"><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg></div><div class="loader-count"><span id="count">000</span></div></div>
-  <div class="loader-bar"><i id="bar"></i></div>
+  <div class="loader-top"><span>Yug<b>ONE</b></span><span>Loading the eras</span></div>
+  <div class="ld-mid"><div class="ld-win"><ol class="ld-list"><li><span class="ld-ic"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 10.27 7 3.34" /> <path d="m11 13.73-4 6.93" /> <path d="M12 22v-2" /> <path d="M12 2v2" /> <path d="M14 12h8" /> <path d="m17 20.66-1-1.73" /> <path d="m17 3.34-1 1.73" /> <path d="M2 12h2" /> <path d="m20.66 17-1.73-1" /> <path d="m20.66 7-1.73 1" /> <path d="m3.34 17 1.73-1" /> <path d="m3.34 7 1.73 1" /> <circle cx="12" cy="12" r="2" /> <circle cx="12" cy="12" r="8" /></svg></span><b>1760s</b><em>Steam</em></li><li><span class="ld-ic"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5" /> <path d="M9 18h6" /> <path d="M10 22h4" /></svg></span><b>1880s</b><em>Electricity</em></li><li><span class="ld-ic"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="20" height="14" x="2" y="3" rx="2" /> <line x1="8" x2="16" y1="21" y2="21" /> <line x1="12" x2="12" y1="17" y2="21" /></svg></span><b>1950s</b><em>Computers</em></li><li><span class="ld-ic"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /> <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20" /> <path d="M2 12h20" /></svg></span><b>1990s</b><em>Internet</em></li><li><span class="ld-ic"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2" ry="2" /> <path d="M12 18h.01" /></svg></span><b>2007</b><em>Mobile</em></li><li class="ld-one"><span class="ld-ic"><svg class="km" viewBox="0 0 64 64" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="5.5"><path d="M8 17 L19 28 L19 43 L29 53"/><path d="M56 17 L45 28 L45 43 L35 53"/><path d="M17 9 L27 19 L27 40 M47 9 L37 19 L37 40"/></g><path class="kk" d="M32 50 L37 55 L32 60 L27 55 Z"/></svg></span><b>Era <i>One</i></b><em>Intelligence</em></li></ol></div></div>
+  <div class="ld-rail"><i class="ld-fill"></i><span style="--i:0"><small>1760</small></span><span style="--i:1"><small>1880</small></span><span style="--i:2"><small>1950</small></span><span style="--i:3"><small>1990</small></span><span style="--i:4"><small>2007</small></span><span style="--i:5"><small>Now</small></span></div>
 </div>
 
 <canvas id="gl" aria-hidden="true"></canvas>
@@ -73,6 +75,7 @@
 </section>
 
 <section class="manifesto" id="manifesto">
+  <div class="m-stage" aria-hidden="true"></div>
   <p class="label">Why YugOne</p>
   <p class="big-text" id="manifestoText">Yug means era. Every era is defined by its tools. Ours is intelligence: software that listens, decides and acts. We build it for businesses that refuse to stand still, so every lead is answered, every task runs itself, and people do the work only people can do.</p>
   <div class="shape-tag"><span class="dot"></span><span id="shapeName">Orb</span></div>
@@ -284,6 +287,7 @@
 </section>
 
 <section class="cta" id="contact">
+  <div class="m-stage" aria-hidden="true"></div>
   <p class="label">Start your era</p>
   <h2 class="cta-title"><span>Let’s build</span><span><em class="serif">Era One.</em></span></h2>
   <div class="cta-row">
@@ -311,7 +315,6 @@
 <script src="lib/gsap.min.js"></script>
 <script src="lib/ScrollTrigger.min.js"></script>
 <script src="lib/lenis.min.js"></script>
-<script src="lib/motion.js"></script>
-<script type="module" src="js/main.js?v=22"></script>
+<script type="module" src="js/app.js?v=23"></script>
 </body>
 </html>

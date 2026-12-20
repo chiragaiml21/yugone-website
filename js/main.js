@@ -1,14 +1,16 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=22';
+import { icon, brand, brandHex } from './icons.js?v=23';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
-const { gsap, ScrollTrigger, Lenis, Motion } = window;
+const { gsap, ScrollTrigger, Lenis } = window;
 gsap.registerPlugin(ScrollTrigger);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isMobile = innerWidth < 760;
 const $ = (s, r = document) => r.querySelector(s);
 const cssVar = (n, f) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || f;
 const $$ = (s, r = document) => [...r.querySelectorAll(s)];
+// fade + rise elements into view once (one batched observer instead of an animation library)
+const reveal = (sel, y, dur) => { if (reduce) return; gsap.set(sel, { opacity: 0, y }); ScrollTrigger.batch(sel, { start: 'top 92%', once: true, onEnter: els => gsap.to(els, { opacity: 1, y: 0, stagger: 0.06, duration: dur, ease: 'power3.out', overwrite: true }) }); };
 
 /* ---------- content ---------- */
 const automations = [
@@ -114,9 +116,9 @@ function closeMenu() { if (menu.hidden) return; menu.hidden = true; menuBtn.setA
 menuBtn.addEventListener('click', () => {
   if (!menu.hidden) return closeMenu();
   menu.hidden = false; menuBtn.setAttribute('aria-expanded', 'true'); menuBtn.textContent = 'Close'; lenis?.stop();
-  if (Motion && !reduce) {
-    Motion.animate(menu, { clipPath: ['inset(0 0 100% 0)', 'inset(0 0 0% 0)'] }, { duration: 0.6, ease: [0.7, 0, 0.2, 1] });
-    Motion.animate($$('a', menu), { y: [60, 0], opacity: [0, 1] }, { delay: Motion.stagger(0.05, { startDelay: 0.2 }), duration: 0.6, ease: [0.2, 0.8, 0.2, 1] });
+  if (!reduce) {
+    gsap.fromTo(menu, { clipPath: 'inset(0 0 100% 0)' }, { clipPath: 'inset(0 0 0% 0)', duration: 0.6, ease: 'expo.inOut' });
+    gsap.fromTo($$('a', menu), { y: 60, opacity: 0 }, { y: 0, opacity: 1, stagger: 0.05, delay: 0.2, duration: 0.6, ease: 'power3.out' });
   }
 });
 addEventListener('keydown', e => { if (e.key === 'Escape') closeMenu(); });
@@ -180,74 +182,13 @@ let gl = null;
 try { gl = initGL(); } catch (err) { console.warn('WebGL off', err); $('#gl').style.display = 'none'; }
 
 function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
-function makeShapes(N) {
-  const R = rng(7), g = () => (R() + R() + R() - 1.5) / 1.5;
-  const unit = () => { const u = R() * 2 - 1, th = R() * Math.PI * 2, s = Math.sqrt(1 - u * u); return [s * Math.cos(th), u, s * Math.sin(th)]; };
-  const orb = new Float32Array(N * 3), neuron = new Float32Array(N * 3), agent = new Float32Array(N * 3), net = new Float32Array(N * 3);
-  const key = new Float32Array(N);
-  const put = (a, i, x, y, z) => { a[i * 3] = x; a[i * 3 + 1] = y; a[i * 3 + 2] = z; };
-  // logo: D1 Keystone, sampled as a thick extruded mark (64-unit artboard, y down)
-  const K = 1.75 / 32, cx = 32, cy = 34.5, hw = 2.75;
-  const W = (x, y) => [(x - cx) * K, -(y - cy) * K];
-  const polys = [[[8, 17], [19, 28], [19, 43], [29, 53]], [[56, 17], [45, 28], [45, 43], [35, 53]], [[17, 9], [27, 19], [27, 40]], [[47, 9], [37, 19], [37, 40]]];
-  const lsegs = []; polys.forEach(pl => { for (let j = 0; j < pl.length - 1; j++) lsegs.push([pl[j], pl[j + 1], Math.hypot(pl[j + 1][0] - pl[j][0], pl[j + 1][1] - pl[j][1])]); });
-  const totLen = lsegs.reduce((a, q) => a + q[2], 0);
-  const pickSeg = () => { let r = R() * totLen; for (const q of lsegs) { if ((r -= q[2]) <= 0) return q; } return lsegs[lsegs.length - 1]; };
-  for (let i = 0; i < N; i++) {
-    if (i < N * 0.86) {
-      const [a, b, L] = pickSeg(), t = R(), nx = -(b[1] - a[1]) / L, ny = (b[0] - a[0]) / L;
-      const edge = R() < 0.45, off = edge ? (R() < 0.5 ? -hw : hw) : (R() * 2 - 1) * hw;
-      const px = a[0] + (b[0] - a[0]) * t + nx * off, py = a[1] + (b[1] - a[1]) * t + ny * off;
-      const [x, y] = W(px, py), z = (edge ? (R() * 2 - 1) : (R() < 0.5 ? -1 : 1)) * 0.16;
-      put(orb, i, x, y, z);
-    } else {
-      let dx, dy; do { dx = R() * 10 - 5; dy = R() * 10 - 5; } while (Math.abs(dx) + Math.abs(dy) > 5);
-      const [x, y] = W(32 + dx, 55 + dy); put(orb, i, x, y, (R() * 2 - 1) * 0.2); key[i] = 1;
-    }
-  }
-  // neuron: soma + branching dendrites + axon
-  const segs = [];
-  const grow = (p, dir, steps, len, depth) => {
-    let c = p.slice(), d = dir.slice();
-    for (let s = 0; s < steps; s++) {
-      const n = unit(); d = [d[0] + n[0] * 0.45, d[1] + n[1] * 0.45, d[2] + n[2] * 0.45]; const l = Math.hypot(...d); d = d.map(v => v / l);
-      const nx = [c[0] + d[0] * len, c[1] + d[1] * len, c[2] + d[2] * len]; segs.push([c, nx, depth]); c = nx;
-      if (depth < 2 && (s === 4 || s === 9)) grow(c, d, steps - s - 2, len * 0.8, depth + 1);
-    }
-  };
-  for (let b = 0; b < 8; b++) { const d = unit(); if (d[0] < -0.4) d[0] *= -1; grow([d[0] * 0.32 + 0.7, d[1] * 0.32, d[2] * 0.32], d, 14, 0.1, 0); }
-  for (let i = 0; i < N; i++) {
-    const k = i / N;
-    if (k < 0.18) { const [x, y, z] = unit(), r = 0.34 + g() * 0.03; put(neuron, i, x * r + 0.7, y * r, z * r); }
-    else if (k < 0.72) { const [a, b, dep] = segs[Math.floor(R() * segs.length)], t = R(), j = 0.035 / (dep + 1); put(neuron, i, a[0] + (b[0] - a[0]) * t + g() * j, a[1] + (b[1] - a[1]) * t + g() * j, a[2] + (b[2] - a[2]) * t + g() * j); }
-    else { const t = R(), x = 0.4 - t * 2.9, y = Math.sin(t * 4) * 0.22, z = Math.cos(t * 3) * 0.12, j = t > 0.92 ? 0.18 : 0.05; put(neuron, i, x + g() * j, y + g() * j, z + g() * j); }
-  }
-  // agent bust with halo
-  for (let i = 0; i < N; i++) {
-    const k = i / N; const [x, y, z] = unit();
-    if (k < 0.3) put(agent, i, x * 0.46, 0.98 + y * 0.56, z * 0.5);
-    else if (k < 0.35) { const th = R() * Math.PI * 2, h = R(); put(agent, i, Math.cos(th) * 0.17, 0.2 + h * 0.3, Math.sin(th) * 0.17); }
-    else if (k < 0.85) { let p; do { p = unit(); } while (p[1] < -0.55); put(agent, i, p[0] * 1.2, -0.5 + p[1] * 0.8, p[2] * 0.55); }
-    else if (k < 0.93) { const th = R() * Math.PI * 2, r = 0.82 + g() * 0.02; put(agent, i, Math.cos(th) * r, 1.0 + Math.sin(th) * r * 0.18, Math.sin(th) * r * 0.5 - 0.05); }
-    else { const th = R() * Math.PI * 1 - Math.PI * 0.5; put(agent, i, Math.sin(th) * 0.4, 1.02 + g() * 0.025, Math.cos(th) * 0.47 + 0.02); }
-  }
-  // network
-  const nodes = []; for (let n = 0; n < 46; n++) { const [x, y, z] = unit(), r = 1.0 + R() * 0.8; nodes.push([x * r * 1.15, y * r * 0.9, z * r]); }
-  const edges = []; nodes.forEach((a, i) => nodes.map((b, j) => [j, Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2])]).filter(e => e[0] > i).sort((p, q) => p[1] - q[1]).slice(0, 3).forEach(e => edges.push([a, nodes[e[0]]])));
-  for (let i = 0; i < N; i++) {
-    if (i < N * 0.38) { const c = nodes[i % nodes.length], s = 0.05 + (i % 7 === 0 ? 0.06 : 0); put(net, i, c[0] + g() * s, c[1] + g() * s, c[2] + g() * s); }
-    else { const [a, b] = edges[Math.floor(R() * edges.length)], t = R(); put(net, i, a[0] + (b[0] - a[0]) * t + g() * 0.008, a[1] + (b[1] - a[1]) * t + g() * 0.008, a[2] + (b[2] - a[2]) * t + g() * 0.008); }
-  }
-  return [orb, neuron, agent, net, key];
-}
-
 function initGL() {
   /* v10: one liquid-metal figure for the whole site (raymarched SDF). It morphs between the
      YugONE mark, a neuron, an AI agent, a network and one shape per automation card. */
   const canvas = $('#gl');
   const dbg = /debug/.test(location.search) ? { n: 0, err: [] } : null;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
-  let pr = Math.min(devicePixelRatio || 1, 2);
+  let pr = Math.min(devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight);
   if (dbg) renderer.debug.onShaderError = (g, prog, vs, fs) => { dbg.err.push((g.getShaderInfoLog(vs) || '') + (g.getShaderInfoLog(fs) || '') + (g.getProgramInfoLog(prog) || '')); };
   const scene = new THREE.Scene();
@@ -260,13 +201,18 @@ function initGL() {
   const TS = isMobile ? 96 : 128, NP = TS * TS;
   // plain 8-bit targets work on every GPU (float targets are missing on some laptops); each coordinate is packed into two channels
   const rtOpt = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false };
-  const rtA = new THREE.WebGLRenderTarget(TS, TS, rtOpt), rtB = new THREE.WebGLRenderTarget(TS, TS, rtOpt);
-  jU.uPass = { value: 0 };
-  const cMat = new THREE.ShaderMaterial({ uniforms: jU, depthTest: false, depthWrite: false,
+  // v23: one pass writes four targets at once (shown position, solver position), and two sets ping-pong, so each particle
+  // keeps its state between frames: it only needs a Newton step or two per frame, and glides to a new shape instead of jumping
+  rtOpt.count = 4;
+  const rts = [new THREE.WebGLRenderTarget(TS, TS, rtOpt), new THREE.WebGLRenderTarget(TS, TS, rtOpt)]; let rw = 0;
+  Object.assign(jU, { uP0: { value: null }, uP1: { value: null }, uP2: { value: null }, uP3: { value: null }, uReset: { value: 1 }, uK: { value: 1 }, uSince: { value: 0 } });
+  const cMat = new THREE.ShaderMaterial({ uniforms: jU, depthTest: false, depthWrite: false, glslVersion: THREE.GLSL3,
     vertexShader: `void main(){ gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: `
       precision highp float;
-      uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob, uArm, uPass; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
+      uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob, uArm, uReset, uK, uSince; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
+      uniform sampler2D uP0, uP1, uP2, uP3;
+      layout(location = 0) out highp vec4 o0; layout(location = 1) out highp vec4 o1; layout(location = 2) out highp vec4 o2; layout(location = 3) out highp vec4 o3;
       mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
       float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
       float smax(float a, float b, float k){ return -smin(-a, -b, k); }
@@ -450,32 +396,40 @@ function initGL() {
       // (morphing, wobbling, rotating) shape with a few Newton steps, so the cloud always takes the shape's form.
       vec3 h3(vec2 q){ vec3 p3 = fract(vec3(q.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yzz) * p3.zyx); }
       vec2 enc(float v){ float t = clamp((v + 1.2) / 2.4, 0., 1.) * 255.; return vec2(floor(t) / 255., fract(t)); }
+      float dec(vec2 c){ return (floor(c.x * 255. + .5) + c.y) / 255. * 2.4 - 1.2; }
       void main(){
-        vec2 f = floor(gl_FragCoord.xy);
-        vec3 p = (h3(f + 3.7) * 2. - 1.) * vec3(.78, .78, .62);
+        vec2 f = floor(gl_FragCoord.xy); ivec2 fi = ivec2(f);
+        vec4 t0 = texelFetch(uP0, fi, 0), t1 = texelFetch(uP1, fi, 0), t2 = texelFetch(uP2, fi, 0), t3 = texelFetch(uP3, fi, 0);
+        // solver: starts from the particle's fixed seed when the shape changes, then keeps refining from where it was
+        vec3 p = uReset > .5 ? (h3(f + 3.7) * 2. - 1.) * vec3(.78, .78, .62) : vec3(dec(t2.xy), dec(t2.zw), dec(t3.xy));
         int Z = min(int(uTime), 0);   // keeps the loops from being unrolled (big shaders compile slowly or fail on some GPUs)
         float d = 1.; vec3 n = vec3(0., 0., 1.);
-        for (int i = Z; i < 8; i++){
-          // 4 taps give both the distance and the surface direction, with a single map() call site
+        for (int i = Z; i < 3; i++){
           vec3 g = vec3(0.); float sm = 0.;
           for (int k = Z; k < 4; k++){ vec3 e = .5773 * (2. * vec3(float(((k + 3) >> 1) & 1), float((k >> 1) & 1), float(k & 1)) - 1.); float v = map(p + e * .002); g += e * v; sm += v; }
           d = sm * .25; n = normalize(g + 1e-7);
           if (abs(d) < .0008) break;
           p -= n * d;
         }
+        p = clamp(p, -1.19, 1.19);
         float lum = (.35 + .65 * max(dot(n, normalize(vec3(.4, .75, .55))), 0.)) * (.25 + .75 * smoothstep(-.35, .55, n.z));
-        vec3 px = xf(p); float wA = clamp(1. - uMix, 0., 1.), wB = clamp(uMix, 0., 1.);
-        float kk = 0.;
-        if (wA > .01) kk += step(accD(uSA, px), .03) * wA;
-        if (wB > .01) kk += step(accD(uSB, px), .03) * wB;
-        float flag = abs(d) > .03 ? 0. : (kk > .5 ? 1. : .5);
-        gl_FragColor = uPass < .5 ? vec4(enc(p.x), enc(p.y)) : vec4(enc(p.z), clamp(lum, 0., 1.), flag);
+        float acc = step(accD(uSA, xf(p)), .03);
+        // shown position: eases toward the solver, so morphs and wobble are smooth; new particles appear in place
+        vec3 sp = vec3(dec(t0.xy), dec(t0.zw), dec(t1.xy)); float sl = t1.z, sf = t1.w;
+        if (abs(d) < .03) {
+          bool fresh = sf < .25;
+          sp = fresh ? p : mix(sp, p, uK);
+          sl = fresh ? lum : mix(sl, lum, min(1., uK * 1.5));
+          sf = acc > .5 ? 1. : .5;
+        } else if (uSince > 14.) sf = 0.;
+        o0 = vec4(enc(sp.x), enc(sp.y)); o1 = vec4(enc(sp.z), clamp(sl, 0., 1.), sf);
+        o2 = vec4(enc(p.x), enc(p.y)); o3 = vec4(enc(p.z), 0., 1.);
       }`
   });
   const cScene = new THREE.Scene(), cCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const cQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cMat); cQuad.frustumCulled = false; cScene.add(cQuad);
   // the particles themselves
-  const pU = { uPosA: { value: rtA.texture }, uPosB: { value: rtB.texture }, uTime: jU.uTime, uWob: jU.uWob, uIntro: uniforms.uIntro, uJelly: jU.uJelly, uDark: jU.uDark, uA: uniforms.uHot, uB: uniforms.uBase,
+  const pU = { uPosA: { value: rts[0].textures[0] }, uPosB: { value: rts[0].textures[1] }, uTime: jU.uTime, uWob: jU.uWob, uIntro: uniforms.uIntro, uJelly: jU.uJelly, uDark: jU.uDark, uA: uniforms.uHot, uB: uniforms.uBase,
     uSize: { value: 10 }, uPR: { value: pr }, uMouse: { value: state.mouse } };
   const ref = new Float32Array(NP * 2), aR = new Float32Array(NP), pos0 = new Float32Array(NP * 3);
   { const R = rng(7); for (let i = 0; i < NP; i++) { ref[i * 2] = (i % TS + 0.5) / TS; ref[i * 2 + 1] = (Math.floor(i / TS) + 0.5) / TS; aR[i] = R(); } }
@@ -541,13 +495,12 @@ function initGL() {
   addEventListener('pointerup', () => { orbit.drag = null; document.documentElement.classList.remove('grabbing'); });
 
   /* shape morphing: scenes and cards set a target; we blend from the current shape to it */
-  const sh = { cur: 12, target: 12, mix: 0, tw: null };
+  const sh = { cur: 12, target: 12, reset: true, since: 0, t0: -1e4 };
+  if (dbg) window.__yug = { state, sh, jU, get pts() { return jelly; } };
   const goShape = id => {
     if (id === sh.target) return;
-    if (sh.tw) { sh.tw.kill(); sh.cur = sh.mix > 0.5 ? sh.target : sh.cur; }
-    sh.target = id; sh.mix = 0;
-    sh.tw = gsap.to(sh, { mix: 1, duration: reduce ? 0 : 1.8, ease: 'elastic.out(1, 0.42)', onComplete: () => { sh.cur = id; sh.mix = 0; sh.tw = null; } });
-    jS.sv += 0.045;
+    sh.target = sh.cur = id; sh.reset = true; sh.t0 = performance.now();
+    jS.sv += 0.03;
   };
   /* hero: a tiny robot plays with the page (tips a letter over, kicks the era chips, tilts the clock, sits on "One"),
      and every so often walks back to the middle and morphs through the eras of technology */
@@ -723,12 +676,18 @@ function initGL() {
     if (hero.mode === 'init') { if (!onH) { resetHero(true); } else if (state.introDone) startHero(); }
     else if (onH && hero.mode === 'off' && state.introDone) startHero();
     else if (!onH && hero.mode === 'on') resetHero(false);
+    if (isMobile && state.anchor && !onH) {   // follow the stage as the page scrolls (eases in, then locks on)
+      const r = state.anchor.getBoundingClientRect(), [wx, wy] = toWorld(r.left + r.width / 2, r.top + r.height / 2);
+      const k = Math.max(0.12, Math.min(1, (now0 - state.anchorT) / 700) ** 2);
+      state.x += (wx - state.x) * k; state.y += (wy - state.y) * k;
+    }
     const fx = state.x + hero.rx, fy = state.y + hero.ry;
     const over = Math.hypot(state.mouse.x - fx, state.mouse.y - fy - hero.hy) < S() * hero.rs * 0.3;
     if (over && !hero.over && hero.mode === 'on' && now0 - hero.hopT > 1200) { hero.hopT = now0; hop(); }
     hero.over = over;
     goShape(hero.mode === 'on' ? hero.shape : inIntel ? Math.max(0, Math.min(7, Math.round(state.card))) : sceneShape);
-    jU.uSA.value = sh.cur; jU.uSB.value = sh.target; jU.uMix.value = sh.target === sh.cur ? 0 : sh.mix; jU.uWob.value = Math.sin(Math.min(1, Math.max(0, jU.uMix.value)) * Math.PI) + Math.max(0, jU.uMix.value - 1) * 2.;
+    jU.uSA.value = jU.uSB.value = sh.cur; jU.uMix.value = 0;
+    { const e = (performance.now() - sh.t0) / 900; jU.uWob.value = reduce || e >= 1 ? 0 : Math.sin(e * Math.PI) * 0.55; }
     jU.uArm.value = hero.arm;
     if (hero.pfx === null) hero.pfx = fx;
     hero.vx += ((fx - hero.pfx) * 60 - hero.vx) * 0.2; hero.pfx = fx;
@@ -760,7 +719,7 @@ function initGL() {
     // rotation: the logo faces you and sways; other shapes turn slowly
     const faces = id => id === 8 || id === 12;
     const heroFront = onH;
-    const logoW = heroFront ? 1 : Math.min(1, Math.max(0, (faces(sh.cur) ? 1 - jU.uMix.value : 0) + (faces(sh.target) ? jU.uMix.value : 0)));
+    const logoW = heroFront || faces(sh.cur) ? 1 : 0;
     hero.face += ((!onH ? 0 : hero.walking ? Math.sign(hero.vx) * Math.min(0.4, Math.abs(hero.vx) * 0.25) : Math.max(-0.3, Math.min(0.3, (mx - fx) * 0.18))) - hero.face) * 0.06;
     if (!reduce) jS.spin += (1 - logoW) * (0.004 + Math.abs(dS) * 0.0006);
     { const base = Math.round(jS.spin / (Math.PI * 2)) * Math.PI * 2; jS.spin += (base - jS.spin) * 0.05 * logoW; }
@@ -770,21 +729,24 @@ function initGL() {
     jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.012);
     jU.uJelly.value = state.alpha * Math.min(1, uniforms.uIntro.value * 1.5);
     // particle positions: skipped while the figure is hidden, and every other frame on slow machines
-    if (jelly.visible && jU.uJelly.value > 0.01 && (!lowPower || (perf.f++ & 1) === 0)) {
-      jU.uPass.value = 0; renderer.setRenderTarget(rtA); renderer.render(cScene, cCam);
-      jU.uPass.value = 1; renderer.setRenderTarget(rtB); renderer.render(cScene, cCam); renderer.setRenderTarget(null);
+    if (jelly.visible && jU.uJelly.value > 0.01) {
+      const src = rts[rw ^ 1], dst = rts[rw], nowC = performance.now(), dtc = Math.min(0.1, (nowC - (perf.lc || nowC - 16)) / 1000); perf.lc = nowC;
+      jU.uP0.value = src.textures[0]; jU.uP1.value = src.textures[1]; jU.uP2.value = src.textures[2]; jU.uP3.value = src.textures[3];
+      jU.uReset.value = sh.reset ? 1 : 0; if (sh.reset) { sh.reset = false; sh.since = 0; }
+      jU.uSince.value = sh.since++; jU.uK.value = reduce ? 1 : 1 - Math.exp(-dtc * 7.5);
+      renderer.setRenderTarget(dst); renderer.render(cScene, cCam); renderer.setRenderTarget(null);
+      pU.uPosA.value = dst.textures[0]; pU.uPosB.value = dst.textures[1]; rw ^= 1;
     }
     if (dbg && ++dbg.n === 45) dbgReport();
     renderer.render(scene, camera);
     // adaptive quality: drop the render resolution once if frames are slow
     const now = performance.now(); perf.n++; perf.sum += now - perf.last; perf.last = now;
-    if (perf.n === 90) { if (perf.sum / perf.n > 26 && !lowPower) lowPower = true; else if (perf.sum / perf.n > 26 && pr > 0.55) { pr *= 0.75; pU.uPR.value = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } perf.n = 0; perf.sum = 0; }
+    if (perf.n === 90) { if (perf.sum / perf.n > 24 && pr > 0.6) { pr *= 0.75; pU.uPR.value = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } perf.n = 0; perf.sum = 0; }
   });
   const perf = { n: 0, sum: 0, f: 0, last: performance.now() };
-  let lowPower = false;
   function dbgReport() {
     const g = renderer.getContext(), ext = g.getExtension('WEBGL_debug_renderer_info');
-    const buf = new Uint8Array(16 * 16 * 4); renderer.readRenderTargetPixels(rtB, 0, 0, 16, 16, buf);
+    const buf = new Uint8Array(16 * 16 * 4); renderer.readRenderTargetPixels(rts[rw ^ 1], 0, 0, 16, 16, buf, undefined, 1);
     let ok = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i] > 60) ok++;
     const box = document.createElement('pre');
     box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:999;background:#000c;color:#5CE1E6;font:11px monospace;padding:8px;border-radius:6px;max-width:90vw;white-space:pre-wrap';
@@ -796,10 +758,16 @@ function initGL() {
 }
 
 /* ---------- scenes ---------- */
+const mobAlpha = () => (state.anchor || state.morph === 0 ? 1 : 0);
 function toShape(morph, x, y = 0, scale = 1) {
   if (!gl) return;
   state.morph = morph;
-  gsap.to(state, { x: isMobile ? 0 : x, y: isMobile ? 1.25 : y, scale: isMobile ? scale * 0.55 : scale, alpha: isMobile ? (morph === 0 || morph === 4 ? 1 : 0.45) : state.alpha, duration: reduce ? 0 : 1.8, ease: 'power3.inOut', overwrite: 'auto' });
+  if (isMobile) {
+    const st = morph === 0 ? null : $(scenes[morph === 1 ? 1 : morph === 4 ? 5 : 0][0] + ' .m-stage');
+    state.anchor = morph === 1 || morph === 4 ? st : null; state.anchorT = performance.now();
+    if (state.anchor) gsap.to(state, { scale: 0.42, alpha: 1, duration: reduce ? 0 : 0.9, ease: 'power3.out', overwrite: 'auto' });
+    else gsap.to(state, { x: 0, y: 1.25, scale: scale * 0.55, alpha: mobAlpha(), duration: reduce ? 0 : 1.2, ease: 'power3.inOut', overwrite: 'auto' });
+  } else gsap.to(state, { x, y, scale, duration: reduce ? 0 : 1.8, ease: 'power3.inOut', overwrite: 'auto' });
   $('#shapeName').textContent = shapeNames[Math.round(morph)] || 'YugONE mark';
 }
 const scenes = [
@@ -817,11 +785,11 @@ function gapX(a, b) {
   return (sx / innerWidth * 2 - 1) * w;
 }
 scenes.forEach(([sel, m, x, y, s], i) => ScrollTrigger.create({
-  trigger: sel, start: 'top 55%', end: 'bottom 45%',
+  trigger: sel, start: 'top 55%', end: 'bottom 45%', refreshPriority: -1,   // measured after the pinned sections
   onEnter: () => toShape(m, typeof x === 'function' ? x() : x, y, s), onEnterBack: () => toShape(m, typeof x === 'function' ? x() : x, y, s)
 }));
 // dim the field over light sections
-ScrollTrigger.create({ trigger: '.services', start: 'top 60%', endTrigger: '.work', end: 'bottom 40%', onToggle: self => gsap.to(state, { alpha: self.isActive ? 0 : 1, duration: 0.6 }) });
+ScrollTrigger.create({ trigger: '.services', start: 'top 60%', endTrigger: '.work', end: 'bottom 40%', refreshPriority: -1, onToggle: self => gsap.to(state, { alpha: self.isActive ? 0 : (isMobile ? mobAlpha() : 1), duration: 0.6 }) });
 
 /* manifesto word fill */
 gsap.to('.big-text .w', { opacity: 1, stagger: 0.1, ease: 'none', scrollTrigger: { trigger: '.manifesto', start: 'top 65%', end: 'bottom 75%', scrub: true } });
@@ -863,7 +831,7 @@ $$('h2').forEach(h => { if (h.closest('.cta')) return; gsap.from(h, { yPercent: 
 /* marquee + services */
 if (!reduce) gsap.to('#marquee', { xPercent: -50, duration: 28, ease: 'none', repeat: -1 });
 ScrollTrigger.create({ trigger: '.services', start: 'top bottom', end: 'bottom top', onUpdate: s => gsap.to('#marquee', { x: -s.progress * 300, duration: 0.5, overwrite: 'auto' }) });
-if (Motion) Motion.inView('.svc li', el => { Motion.animate(el, { opacity: [0, 1], y: [40, 0] }, { duration: 0.8, ease: [0.2, 0.8, 0.2, 1] }); }, { margin: '0px 0px -10% 0px' });
+reveal('.svc li', 40, 0.8);
 {
   const pv = $('#svcPreview'), pvT = $('span', pv);
   const px = gsap.quickTo(pv, 'x', { duration: 0.5, ease: 'power3' }), py = gsap.quickTo(pv, 'y', { duration: 0.5, ease: 'power3' });
@@ -911,7 +879,7 @@ $$('.tilt').forEach(c => {
   c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5; gsap.to(v, { rotateY: x * 14, rotateX: -y * 14, transformPerspective: 800, duration: 0.6, ease: 'power3' }); });
   c.addEventListener('pointerleave', () => gsap.to(v, { rotateX: 0, rotateY: 0, duration: 0.8, ease: 'elastic.out(1,0.5)' }));
 });
-if (Motion) Motion.inView('.wcard', el => { Motion.animate(el, { opacity: [0, 1], y: [80, 0] }, { duration: 1, ease: [0.2, 0.8, 0.2, 1] }); });
+reveal('.wcard', 80, 1);
 
 /* cta */
 gsap.from('.cta-title span', { yPercent: 100, duration: 1.2, stagger: 0.12, ease: 'power4.out', scrollTrigger: { trigger: '.cta', start: 'top 65%' } });
@@ -938,11 +906,10 @@ if (reduce) {
   $('#loader').remove(); if (gl) gl.uniforms.uIntro.value = 1; $('.hero').classList.add('is-live'); state.introDone = true; boot();
 } else {
   document.body.classList.add('loading'); lenis?.stop();
-  const c = { v: 0 }; const lPaths = $$('#loaderMark g path');
-  gsap.timeline()
-    .to(c, { v: 100, duration: 1.3, ease: 'power2.inOut', onUpdate: () => { $('#count').textContent = String(Math.round(c.v)).padStart(3, '0'); $('#bar').style.width = c.v + '%'; lPaths.forEach((pth, k) => { pth.style.strokeDashoffset = 80 * (1 - Math.min(1, Math.max(0, c.v / 100 * 1.3 - k * 0.12))); }); } })
-    .to('#loaderMark .kk', { scale: 1, duration: 0.6, ease: 'back.out(3)' }, '-=0.1')
-    .to('#loader', { clipPath: 'inset(0 0 100% 0)', duration: 1, ease: 'expo.inOut', onStart: () => { boot(); lenis?.start(); intro(); } }, '+=0.15')
+  const wait = Math.max(0, 1950 - performance.now()) / 1000;
+  gsap.timeline({ delay: wait })
+    .to('#loader .ld-mid, #loader .ld-rail, #loader .loader-top', { y: -24, opacity: 0, duration: 0.45, stagger: 0.04, ease: 'power2.in' })
+    .to('#loader', { clipPath: 'inset(0 0 100% 0)', duration: 0.85, ease: 'expo.inOut', onStart: () => { boot(); lenis?.start(); intro(); } }, '-=0.2')
     .set('#loader', { display: 'none' });
 }
 
@@ -1083,8 +1050,8 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
   gsap.from('.ind', { opacity: 0, y: 50, stagger: 0.08, duration: 0.9, ease: 'power3', scrollTrigger: { trigger: '#whoGrid', start: 'top 80%' } });
 
   /* keep the particle field quiet behind the explainer sections */
-  ['.how', '.compare', '.who'].forEach(sel => ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%',
-    onToggle: s => gsap.to(state, { alpha: s.isActive ? 0.1 : (isMobile ? 0.45 : 1), duration: 0.6, overwrite: 'auto' }) }));
+  ['.how', '.compare', '.who'].forEach(sel => ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', refreshPriority: -1,
+    onToggle: s => gsap.to(state, { alpha: s.isActive ? (isMobile ? 0 : 0.1) : (isMobile ? mobAlpha() : 1), duration: 0.6, overwrite: 'auto' }) }));
 }
 
 /* ---------- v6: floating section navigator ---------- */

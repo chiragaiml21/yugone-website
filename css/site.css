@@ -825,3 +825,41 @@ section{padding:clamp(56px,8vh,96px) var(--pad)}
   .wordmark{margin:36px 0 14px}
 }
 @media (max-width:760px){.hero-title{margin:auto 0 0}.hero-stage{flex:0 0 clamp(170px,30vh,250px);min-height:0}}
+
+/* v23: eras loader (pure CSS: it plays from the first paint, JS only lifts it) */
+.loader{animation:ldSafe .6s 7s forwards}
+@keyframes ldSafe{to{opacity:0;visibility:hidden}}
+.ld-mid{flex:1;display:grid;place-items:center}
+.ld-win{--h:clamp(76px,13vw,170px);height:var(--h);overflow:hidden;-webkit-mask:linear-gradient(transparent,#000 22%,#000 78%,transparent);mask:linear-gradient(transparent,#000 22%,#000 78%,transparent)}
+.ld-list{list-style:none;margin:0;padding:0;animation:ldRoll 1.8s cubic-bezier(.7,0,.2,1) forwards}
+.ld-list li{height:var(--h);display:flex;align-items:center;justify-content:center;gap:clamp(14px,2vw,28px)}
+.ld-list b{font:600 calc(var(--h) * .78)/1 var(--disp);letter-spacing:-.06em;color:var(--ink);white-space:nowrap}
+.ld-list b i{font:italic 400 1em/1 var(--serif,'Instrument Serif',serif);letter-spacing:-.02em;color:var(--ember)}
+.ld-list em{font:500 clamp(11px,1.1vw,14px) var(--mono);font-style:normal;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);align-self:flex-end;margin-bottom:calc(var(--h) * .16);min-width:9ch}
+.ld-ic{width:calc(var(--h) * .42);height:calc(var(--h) * .42);color:var(--ember);flex:none}
+.ld-ic svg{width:100%;height:100%;display:block}
+.ld-ic .ic{stroke-width:1.4}
+.ld-one .ld-ic{color:var(--ink)}.ld-one .kk{fill:var(--ember)}
+@keyframes ldRoll{0%,11%{transform:none}17%,28%{transform:translateY(-16.6667%)}34%,45%{transform:translateY(-33.3333%)}51%,62%{transform:translateY(-50%)}68%,79%{transform:translateY(-66.6667%)}86%,100%{transform:translateY(-83.3333%)}}
+.ld-rail{position:relative;display:flex;justify-content:space-between;height:1px;background:var(--line);margin:0 0 26px}
+.ld-fill{position:absolute;left:0;top:0;height:100%;width:100%;background:var(--ember);transform-origin:0 0;transform:scaleX(0);animation:ldFill 1.8s cubic-bezier(.7,0,.2,1) forwards}
+@keyframes ldFill{0%,11%{transform:scaleX(0)}17%,28%{transform:scaleX(.2)}34%,45%{transform:scaleX(.4)}51%,62%{transform:scaleX(.6)}68%,79%{transform:scaleX(.8)}86%,100%{transform:scaleX(1)}}
+.ld-rail span{position:relative;width:9px;height:9px;margin-top:-4px;border-radius:50%;background:var(--bg);border:1.5px solid var(--line);animation:ldDot .3s calc(var(--i) * .306s + .2s) forwards}
+.ld-rail span:first-of-type{animation-delay:0s}
+.ld-rail small{position:absolute;top:16px;left:50%;transform:translateX(-50%);font:11px var(--mono);color:var(--mut)}
+.ld-rail span:first-of-type small{left:0;transform:none}.ld-rail span:last-of-type small{left:auto;right:0;transform:none}
+@keyframes ldDot{to{background:var(--ember);border-color:var(--ember)}}
+@media (max-width:760px){.ld-win{--h:64px}.ld-list em{display:none}.ld-rail small{font-size:9.5px}}
+@media (prefers-reduced-motion:reduce){.ld-list,.ld-fill,.ld-rail span{animation:none}}
+
+/* v23: phones: the figure gets its own stage, no floating tag, calmer hero footer */
+.m-stage{display:none}
+@media (max-width:760px){
+  .m-stage{display:block;height:clamp(180px,28vh,230px);margin:-8px 0 14px}
+  .cta .m-stage{height:clamp(160px,24vh,200px)}
+  .manifesto .shape-tag{display:none}
+  .manifesto{padding-top:40px;padding-bottom:44px}
+  .hero-side .scroll-cue{display:none}
+  .hero-side{justify-content:flex-start}
+  .era-cap{max-width:none}
+}
