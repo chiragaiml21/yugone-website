@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=25';
+import { icon, brand, brandHex } from './icons.js?v=26';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis } = window;
@@ -998,7 +998,7 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
     const o = { t: 0 };
     tl.set(pkt, { opacity: 1 }, at).to(o, { t: 1, duration: 0.9, ease: 'power2.inOut', onStart: () => path.classList.add('hot'), onUpdate: () => { const L = path.getTotalLength(), p = path.getPointAtLength(o.t * L); pkt.setAttribute('cx', p.x); pkt.setAttribute('cy', p.y); } }, at).set(pkt, { opacity: 0 }, at + 0.9);
   };
-  const stepOn = n => steps.forEach((s, m) => s.classList.toggle('on', m === n));
+  const stepOn = n => steps.forEach((s, m) => { s.classList.toggle('on', m === n); s.classList.toggle('done', m < n); });
   let tl = null, k = 0;
   function run() {
     const e = events[k]; k = (k + 1) % events.length;
@@ -1022,9 +1022,12 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
   addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (tl) tl.kill(); layout(); if (!reduce) { run(); if (!inView) tl.pause(); } }, 200); });
   ScrollTrigger.create({ trigger: flow, start: 'top 85%', end: 'bottom 15%', onToggle: s => { inView = s.isActive; if (!tl) return; inView ? tl.resume() : tl.pause(); } });
 
-  gsap.from('.fnode', { opacity: 0, y: 24, stagger: 0.06, duration: 0.8, ease: 'power3', scrollTrigger: { trigger: flow, start: 'top 75%' } });
-  gsap.from('.flow-core', { opacity: 0, scale: 0.85, duration: 1, ease: 'power3', scrollTrigger: { trigger: flow, start: 'top 75%' } });
-  gsap.from('#flowSteps li', { opacity: 0, y: 30, stagger: 0.1, duration: 0.9, ease: 'power3', scrollTrigger: { trigger: '#flowSteps', start: 'top 85%' } });
+  if (!reduce) {
+    const scrub = (els, from, trigger, start = 'top 92%', end = 'top 50%') => gsap.fromTo(els, from, { opacity: 1, y: 0, scale: 1, stagger: 0.08, ease: 'power2.out', scrollTrigger: { trigger, start, end, scrub: 0.8 } });
+    scrub('.fnode', { opacity: 0, y: 26 }, flow);
+    scrub('.flow-core', { opacity: 0, scale: 0.88 }, flow, 'top 85%', 'top 35%');
+    scrub('#flowSteps li', { opacity: 0, y: 28 }, '#flowSteps', 'top 96%', 'top 62%');
+  }
 
   /* before / after switch */
   const grid = $('#cmpGrid'), tg = $('#cmpToggle');
@@ -1032,10 +1035,10 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
   const setCmp = v => { grid.dataset.on = v; tg.dataset.on = v; tg.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === String(v)))); };
   tg.addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; touched = true; setCmp(+b.dataset.v); });
   ScrollTrigger.create({ trigger: grid, start: 'top 60%', once: true, onEnter: () => setTimeout(() => { if (!touched) setCmp(1); }, 1400) });
-  gsap.from('.cmp-card', { opacity: 0, y: 40, stagger: 0.1, duration: 0.9, ease: 'power3', scrollTrigger: { trigger: grid, start: 'top 80%' } });
+  if (!reduce) gsap.fromTo('.cmp-card', { opacity: 0, y: 44 }, { opacity: 1, y: 0, stagger: 0.1, ease: 'power2.out', scrollTrigger: { trigger: grid, start: 'top 95%', end: 'top 45%', scrub: 0.8 } });
 
   /* industries + tools */
-  gsap.from('.ind', { opacity: 0, y: 50, stagger: 0.08, duration: 0.9, ease: 'power3', scrollTrigger: { trigger: '#whoGrid', start: 'top 80%' } });
+  if (!reduce) gsap.fromTo('.ind', { opacity: 0, y: 44 }, { opacity: 1, y: 0, stagger: 0.08, ease: 'power2.out', scrollTrigger: { trigger: '#whoGrid', start: 'top 95%', end: 'top 40%', scrub: 0.8 } });
 
   /* keep the particle field quiet behind the explainer sections */
   ['.how', '.compare', '.who'].forEach(sel => ScrollTrigger.create({ trigger: sel, start: 'top 50%', end: 'bottom 50%', refreshPriority: -1,

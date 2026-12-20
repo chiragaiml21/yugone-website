@@ -867,3 +867,20 @@ section{padding:clamp(56px,8vh,96px) var(--pad)}
 .loader{will-change:transform}
 .is-off *,.is-off *::before,.is-off *::after{animation-play-state:paused!important}
 .grain{animation:none}
+
+/* v26: smoother scrolling. Blurring what is behind big cards (over the moving canvas) was re-done every frame;
+   cards now use a nearly solid surface instead. Small fixed bits (header, section dots) keep their blur. */
+html[data-yt="dark"]{--glass:rgba(28,31,37,.94)}
+:root,[data-yt="light"]{--glass:rgba(255,255,255,.92)}
+.panel,.phone,.fnode,.core-log,.cmp-card,.ind,.shape-tag{-webkit-backdrop-filter:none;backdrop-filter:none}
+.cmp-card,.ind,.fnode,.panel{will-change:transform}
+/* how it works: the step line fills smoothly and stays filled behind the current step */
+.flow-steps li{position:relative;border-top-color:var(--line)!important}
+.flow-steps li::before{content:"";position:absolute;left:0;right:0;top:-2px;height:2px;background:var(--ember);transform:scaleX(0);transform-origin:0 50%;transition:transform .9s cubic-bezier(.65,0,.25,1),opacity .5s}
+.flow-steps li.on::before{transform:scaleX(1)}
+.flow-steps li.done::before{transform:scaleX(1);opacity:.45}
+.flow-steps i{transition:background .5s,color .5s,border-color .5s,transform .5s cubic-bezier(.2,.9,.3,1.4)}
+.flow-steps li.on i{transform:scale(1.1)}
+.flow-steps li.done i{border-color:var(--ember);color:var(--ember)}
+.flow-steps b,.flow-steps span{transition:opacity .5s}
+.flow-steps li:not(.on):not(.done) b{opacity:.75}
