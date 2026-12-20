@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=28';
+import { icon, brand, brandHex } from './icons.js?v=29';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis } = window;

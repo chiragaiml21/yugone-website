@@ -887,3 +887,10 @@ html[data-yt="dark"]{--glass:rgba(28,31,37,.94)}
 /* v27: app tiles in the Custom Software card (percent padding was measured from the column, so icons collapsed) */
 .wv-apps .ic{width:44px;height:44px;max-width:none;padding:11px}
 @media (max-width:760px){.wv-apps .ic{width:40px;height:40px;padding:10px}}
+/* v28: project cards on phones: title first, then its picture, with clear space between cards */
+@media (max-width:860px){
+  .work-grid{gap:36px}
+  .wcard>span{order:0}
+  .wcard>b{order:1;margin-bottom:8px}
+  .wcard>.wvis{order:2;margin:4px 0 0;height:auto;min-height:0;padding:22px 16px}
+}
