@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=23';
+import { icon, brand, brandHex } from './icons.js?v=24';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis } = window;
@@ -188,7 +188,7 @@ function initGL() {
   const canvas = $('#gl');
   const dbg = /debug/.test(location.search) ? { n: 0, err: [] } : null;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
-  let pr = Math.min(devicePixelRatio || 1, 1.5);
+  let pr = Math.min(devicePixelRatio || 1, 2);
   renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight);
   if (dbg) renderer.debug.onShaderError = (g, prog, vs, fs) => { dbg.err.push((g.getShaderInfoLog(vs) || '') + (g.getShaderInfoLog(fs) || '') + (g.getProgramInfoLog(prog) || '')); };
   const scene = new THREE.Scene();
@@ -201,18 +201,15 @@ function initGL() {
   const TS = isMobile ? 96 : 128, NP = TS * TS;
   // plain 8-bit targets work on every GPU (float targets are missing on some laptops); each coordinate is packed into two channels
   const rtOpt = { type: THREE.UnsignedByteType, format: THREE.RGBAFormat, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, depthBuffer: false, stencilBuffer: false, generateMipmaps: false };
-  // v23: one pass writes four targets at once (shown position, solver position), and two sets ping-pong, so each particle
-  // keeps its state between frames: it only needs a Newton step or two per frame, and glides to a new shape instead of jumping
-  rtOpt.count = 4;
-  const rts = [new THREE.WebGLRenderTarget(TS, TS, rtOpt), new THREE.WebGLRenderTarget(TS, TS, rtOpt)]; let rw = 0;
-  Object.assign(jU, { uP0: { value: null }, uP1: { value: null }, uP2: { value: null }, uP3: { value: null }, uReset: { value: 1 }, uK: { value: 1 }, uSince: { value: 0 } });
+  // one pass writes both targets at once (position xy, then z + light + flag)
+  rtOpt.count = 2;
+  const rt = new THREE.WebGLRenderTarget(TS, TS, rtOpt);
   const cMat = new THREE.ShaderMaterial({ uniforms: jU, depthTest: false, depthWrite: false, glslVersion: THREE.GLSL3,
     vertexShader: `void main(){ gl_Position = vec4(position.xy, 0., 1.); }`,
     fragmentShader: `
       precision highp float;
-      uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob, uArm, uReset, uK, uSince; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
-      uniform sampler2D uP0, uP1, uP2, uP3;
-      layout(location = 0) out highp vec4 o0; layout(location = 1) out highp vec4 o1; layout(location = 2) out highp vec4 o2; layout(location = 3) out highp vec4 o3;
+      uniform float uTime, uJelly, uIntro, uSquash, uRot, uPitch, uDark, uSA, uSB, uMix, uWob, uArm; uniform vec2 uPoke; uniform vec3 uA, uB, uC;
+      layout(location = 0) out highp vec4 o0; layout(location = 1) out highp vec4 o1;
       mat2 rot(float a){ float c = cos(a), s = sin(a); return mat2(c, -s, s, c); }
       float smin(float a, float b, float k){ float h = clamp(.5 + .5 * (b - a) / k, 0., 1.); return mix(b, a, h) - k * h * (1. - h); }
       float smax(float a, float b, float k){ return -smin(-a, -b, k); }
@@ -396,40 +393,32 @@ function initGL() {
       // (morphing, wobbling, rotating) shape with a few Newton steps, so the cloud always takes the shape's form.
       vec3 h3(vec2 q){ vec3 p3 = fract(vec3(q.xyx) * vec3(.1031, .1030, .0973)); p3 += dot(p3, p3.yxz + 33.33); return fract((p3.xxy + p3.yzz) * p3.zyx); }
       vec2 enc(float v){ float t = clamp((v + 1.2) / 2.4, 0., 1.) * 255.; return vec2(floor(t) / 255., fract(t)); }
-      float dec(vec2 c){ return (floor(c.x * 255. + .5) + c.y) / 255. * 2.4 - 1.2; }
       void main(){
-        vec2 f = floor(gl_FragCoord.xy); ivec2 fi = ivec2(f);
-        vec4 t0 = texelFetch(uP0, fi, 0), t1 = texelFetch(uP1, fi, 0), t2 = texelFetch(uP2, fi, 0), t3 = texelFetch(uP3, fi, 0);
-        // solver: starts from the particle's fixed seed when the shape changes, then keeps refining from where it was
-        vec3 p = uReset > .5 ? (h3(f + 3.7) * 2. - 1.) * vec3(.78, .78, .62) : vec3(dec(t2.xy), dec(t2.zw), dec(t3.xy));
+        vec2 f = floor(gl_FragCoord.xy);
+        vec3 p = (h3(f + 3.7) * 2. - 1.) * vec3(.78, .78, .62);
         int Z = min(int(uTime), 0);   // keeps the loops from being unrolled (big shaders compile slowly or fail on some GPUs)
         float d = 1.; vec3 n = vec3(0., 0., 1.);
-        for (int i = Z; i < 3; i++){
+        for (int i = Z; i < 8; i++){
+          // 4 taps give both the distance and the surface direction, with a single map() call site
           vec3 g = vec3(0.); float sm = 0.;
           for (int k = Z; k < 4; k++){ vec3 e = .5773 * (2. * vec3(float(((k + 3) >> 1) & 1), float((k >> 1) & 1), float(k & 1)) - 1.); float v = map(p + e * .002); g += e * v; sm += v; }
           d = sm * .25; n = normalize(g + 1e-7);
           if (abs(d) < .0008) break;
           p -= n * d;
         }
-        p = clamp(p, -1.19, 1.19);
         float lum = (.35 + .65 * max(dot(n, normalize(vec3(.4, .75, .55))), 0.)) * (.25 + .75 * smoothstep(-.35, .55, n.z));
-        float acc = step(accD(uSA, xf(p)), .03);
-        // shown position: eases toward the solver, so morphs and wobble are smooth; new particles appear in place
-        vec3 sp = vec3(dec(t0.xy), dec(t0.zw), dec(t1.xy)); float sl = t1.z, sf = t1.w;
-        if (abs(d) < .03) {
-          bool fresh = sf < .25;
-          sp = fresh ? p : mix(sp, p, uK);
-          sl = fresh ? lum : mix(sl, lum, min(1., uK * 1.5));
-          sf = acc > .5 ? 1. : .5;
-        } else if (uSince > 14.) sf = 0.;
-        o0 = vec4(enc(sp.x), enc(sp.y)); o1 = vec4(enc(sp.z), clamp(sl, 0., 1.), sf);
-        o2 = vec4(enc(p.x), enc(p.y)); o3 = vec4(enc(p.z), 0., 1.);
+        vec3 px = xf(p); float wA = clamp(1. - uMix, 0., 1.), wB = clamp(uMix, 0., 1.);
+        float kk = 0.;
+        if (wA > .01) kk += step(accD(uSA, px), .03) * wA;
+        if (wB > .01) kk += step(accD(uSB, px), .03) * wB;
+        float flag = abs(d) > .03 ? 0. : (kk > .5 ? 1. : .5);
+        o0 = vec4(enc(p.x), enc(p.y)); o1 = vec4(enc(p.z), clamp(lum, 0., 1.), flag);
       }`
   });
   const cScene = new THREE.Scene(), cCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const cQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cMat); cQuad.frustumCulled = false; cScene.add(cQuad);
   // the particles themselves
-  const pU = { uPosA: { value: rts[0].textures[0] }, uPosB: { value: rts[0].textures[1] }, uTime: jU.uTime, uWob: jU.uWob, uIntro: uniforms.uIntro, uJelly: jU.uJelly, uDark: jU.uDark, uA: uniforms.uHot, uB: uniforms.uBase,
+  const pU = { uPosA: { value: rt.textures[0] }, uPosB: { value: rt.textures[1] }, uTime: jU.uTime, uWob: jU.uWob, uIntro: uniforms.uIntro, uJelly: jU.uJelly, uDark: jU.uDark, uA: uniforms.uHot, uB: uniforms.uBase,
     uSize: { value: 10 }, uPR: { value: pr }, uMouse: { value: state.mouse } };
   const ref = new Float32Array(NP * 2), aR = new Float32Array(NP), pos0 = new Float32Array(NP * 3);
   { const R = rng(7); for (let i = 0; i < NP; i++) { ref[i * 2] = (i % TS + 0.5) / TS; ref[i * 2 + 1] = (Math.floor(i / TS) + 0.5) / TS; aR[i] = R(); } }
@@ -495,12 +484,13 @@ function initGL() {
   addEventListener('pointerup', () => { orbit.drag = null; document.documentElement.classList.remove('grabbing'); });
 
   /* shape morphing: scenes and cards set a target; we blend from the current shape to it */
-  const sh = { cur: 12, target: 12, reset: true, since: 0, t0: -1e4 };
-  if (dbg) window.__yug = { state, sh, jU, get pts() { return jelly; } };
+  const sh = { cur: 12, target: 12, mix: 0, tw: null };
   const goShape = id => {
     if (id === sh.target) return;
-    sh.target = sh.cur = id; sh.reset = true; sh.t0 = performance.now();
-    jS.sv += 0.03;
+    if (sh.tw) { sh.tw.kill(); sh.cur = sh.mix > 0.5 ? sh.target : sh.cur; }
+    sh.target = id; sh.mix = 0;
+    sh.tw = gsap.to(sh, { mix: 1, duration: reduce ? 0 : 1.8, ease: 'elastic.out(1, 0.42)', onComplete: () => { sh.cur = id; sh.mix = 0; sh.tw = null; } });
+    jS.sv += 0.045;
   };
   /* hero: a tiny robot plays with the page (tips a letter over, kicks the era chips, tilts the clock, sits on "One"),
      and every so often walks back to the middle and morphs through the eras of technology */
@@ -686,8 +676,7 @@ function initGL() {
     if (over && !hero.over && hero.mode === 'on' && now0 - hero.hopT > 1200) { hero.hopT = now0; hop(); }
     hero.over = over;
     goShape(hero.mode === 'on' ? hero.shape : inIntel ? Math.max(0, Math.min(7, Math.round(state.card))) : sceneShape);
-    jU.uSA.value = jU.uSB.value = sh.cur; jU.uMix.value = 0;
-    { const e = (performance.now() - sh.t0) / 900; jU.uWob.value = reduce || e >= 1 ? 0 : Math.sin(e * Math.PI) * 0.55; }
+    jU.uSA.value = sh.cur; jU.uSB.value = sh.target; jU.uMix.value = sh.target === sh.cur ? 0 : sh.mix; jU.uWob.value = Math.sin(Math.min(1, Math.max(0, jU.uMix.value)) * Math.PI) + Math.max(0, jU.uMix.value - 1) * 2.;
     jU.uArm.value = hero.arm;
     if (hero.pfx === null) hero.pfx = fx;
     hero.vx += ((fx - hero.pfx) * 60 - hero.vx) * 0.2; hero.pfx = fx;
@@ -719,7 +708,7 @@ function initGL() {
     // rotation: the logo faces you and sways; other shapes turn slowly
     const faces = id => id === 8 || id === 12;
     const heroFront = onH;
-    const logoW = heroFront || faces(sh.cur) ? 1 : 0;
+    const logoW = heroFront ? 1 : Math.min(1, Math.max(0, (faces(sh.cur) ? 1 - jU.uMix.value : 0) + (faces(sh.target) ? jU.uMix.value : 0)));
     hero.face += ((!onH ? 0 : hero.walking ? Math.sign(hero.vx) * Math.min(0.4, Math.abs(hero.vx) * 0.25) : Math.max(-0.3, Math.min(0.3, (mx - fx) * 0.18))) - hero.face) * 0.06;
     if (!reduce) jS.spin += (1 - logoW) * (0.004 + Math.abs(dS) * 0.0006);
     { const base = Math.round(jS.spin / (Math.PI * 2)) * Math.PI * 2; jS.spin += (base - jS.spin) * 0.05 * logoW; }
@@ -729,14 +718,7 @@ function initGL() {
     jU.uSquash.value = jS.sq + (reduce ? 0 : Math.sin(t * 2.1) * 0.012);
     jU.uJelly.value = state.alpha * Math.min(1, uniforms.uIntro.value * 1.5);
     // particle positions: skipped while the figure is hidden, and every other frame on slow machines
-    if (jelly.visible && jU.uJelly.value > 0.01) {
-      const src = rts[rw ^ 1], dst = rts[rw], nowC = performance.now(), dtc = Math.min(0.1, (nowC - (perf.lc || nowC - 16)) / 1000); perf.lc = nowC;
-      jU.uP0.value = src.textures[0]; jU.uP1.value = src.textures[1]; jU.uP2.value = src.textures[2]; jU.uP3.value = src.textures[3];
-      jU.uReset.value = sh.reset ? 1 : 0; if (sh.reset) { sh.reset = false; sh.since = 0; }
-      jU.uSince.value = sh.since++; jU.uK.value = reduce ? 1 : 1 - Math.exp(-dtc * 7.5);
-      renderer.setRenderTarget(dst); renderer.render(cScene, cCam); renderer.setRenderTarget(null);
-      pU.uPosA.value = dst.textures[0]; pU.uPosB.value = dst.textures[1]; rw ^= 1;
-    }
+    if (jelly.visible && jU.uJelly.value > 0.01) { renderer.setRenderTarget(rt); renderer.render(cScene, cCam); renderer.setRenderTarget(null); }
     if (dbg && ++dbg.n === 45) dbgReport();
     renderer.render(scene, camera);
     // adaptive quality: drop the render resolution once if frames are slow
@@ -746,7 +728,7 @@ function initGL() {
   const perf = { n: 0, sum: 0, f: 0, last: performance.now() };
   function dbgReport() {
     const g = renderer.getContext(), ext = g.getExtension('WEBGL_debug_renderer_info');
-    const buf = new Uint8Array(16 * 16 * 4); renderer.readRenderTargetPixels(rts[rw ^ 1], 0, 0, 16, 16, buf, undefined, 1);
+    const buf = new Uint8Array(16 * 16 * 4); renderer.readRenderTargetPixels(rt, 0, 0, 16, 16, buf, undefined, 1);
     let ok = 0; for (let i = 3; i < buf.length; i += 4) if (buf[i] > 60) ok++;
     const box = document.createElement('pre');
     box.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:999;background:#000c;color:#5CE1E6;font:11px monospace;padding:8px;border-radius:6px;max-width:90vw;white-space:pre-wrap';
