@@ -863,3 +863,7 @@ section{padding:clamp(56px,8vh,96px) var(--pad)}
   .hero-side{justify-content:flex-start}
   .era-cap{max-width:none}
 }
+
+.loader{will-change:transform}
+.is-off *,.is-off *::before,.is-off *::after{animation-play-state:paused!important}
+.grain{animation:none}

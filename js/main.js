@@ -1,5 +1,5 @@
 import * as THREE from '../lib/three.min.js';
-import { icon, brand, brandHex } from './icons.js?v=24';
+import { icon, brand, brandHex } from './icons.js?v=25';
 const brandTile = n => `<span class="ic bt bt-${n}" style="--b:${brandHex(n)}">${brand(n)}</span>`;
 
 const { gsap, ScrollTrigger, Lenis } = window;
@@ -461,6 +461,11 @@ function initGL() {
   const pts = new THREE.Points(pGeo, mat); pts.frustumCulled = false; pts.scale.setScalar(0.5);
   const jelly = new THREE.Group(); jelly.add(pts);
   scene.add(jelly);
+  // prepare both shaders now, while the loader is still showing (compiling them on the first visible frame froze the page)
+  try {
+    renderer.compile(cScene, cCam); renderer.compile(scene, camera);
+    renderer.setRenderTarget(rt); renderer.render(cScene, cCam); renderer.setRenderTarget(null); renderer.render(scene, camera);
+  } catch (e) { console.warn(e); }
 
   const ray = new THREE.Raycaster(), plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), ndc = new THREE.Vector2(), hit = new THREE.Vector3();
   addEventListener('pointermove', e => {
@@ -720,7 +725,7 @@ function initGL() {
     // particle positions: skipped while the figure is hidden, and every other frame on slow machines
     if (jelly.visible && jU.uJelly.value > 0.01) { renderer.setRenderTarget(rt); renderer.render(cScene, cCam); renderer.setRenderTarget(null); }
     if (dbg && ++dbg.n === 45) dbgReport();
-    renderer.render(scene, camera);
+    if (jelly.visible || !perf.cleared) { renderer.render(scene, camera); perf.cleared = !jelly.visible; }   // nothing to draw while the figure is hidden
     // adaptive quality: drop the render resolution once if frames are slow
     const now = performance.now(); perf.n++; perf.sum += now - perf.last; perf.last = now;
     if (perf.n === 90) { if (perf.sum / perf.n > 24 && pr > 0.6) { pr *= 0.75; pU.uPR.value = pr; renderer.setPixelRatio(pr); renderer.setSize(innerWidth, innerHeight); } perf.n = 0; perf.sum = 0; }
@@ -890,8 +895,9 @@ if (reduce) {
   document.body.classList.add('loading'); lenis?.stop();
   const wait = Math.max(0, 1950 - performance.now()) / 1000;
   gsap.timeline({ delay: wait })
+    .call(boot)   // layout work happens behind the loader, not during the reveal
     .to('#loader .ld-mid, #loader .ld-rail, #loader .loader-top', { y: -24, opacity: 0, duration: 0.45, stagger: 0.04, ease: 'power2.in' })
-    .to('#loader', { clipPath: 'inset(0 0 100% 0)', duration: 0.85, ease: 'expo.inOut', onStart: () => { boot(); lenis?.start(); intro(); } }, '-=0.2')
+    .to('#loader', { yPercent: -100, duration: 0.85, ease: 'expo.inOut', onStart: () => { lenis?.start(); intro(); } }, '-=0.2')
     .set('#loader', { display: 'none' });
 }
 
@@ -1058,3 +1064,9 @@ $$('.spot, .panel, .ind, .cmp-card').forEach(el => {
 ScrollTrigger.create({ trigger: '.intel', start: 'top 85%', end: 'top 10%', scrub: 0.8, onUpdate: s => { state.tIn = s.progress; } });
 ScrollTrigger.create({ trigger: '.intel', start: 'bottom 85%', end: 'bottom 15%', scrub: 0.8, onUpdate: s => { state.tOut = s.progress; } });
 if (isMobile) ScrollTrigger.create({ trigger: '#intelTrack', start: 'top 55%', end: 'bottom 55%', onUpdate: s => { state.card = s.progress * 7; } });
+
+/* lazy work: sections off screen pause their looping CSS animations, so only what you see costs anything */
+{
+  const io = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('is-off', !e.isIntersecting)), { rootMargin: '200px 0px' });
+  $$('section').forEach(sec => { if (!sec.classList.contains('hero')) io.observe(sec); });
+}
