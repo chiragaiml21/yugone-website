@@ -1,0 +1,1 @@
+(globalThis.TURBOPACK||(globalThis.TURBOPACK=[])).push(["object"==typeof document?document.currentScript:void 0,1033,a=>{"use strict";var b=a.i(71645);let c=!1;a.s(["default",0,function(){return(0,b.useEffect)(()=>{c||(c=!0,a.A(1348))},[]),null}])},1348,a=>{a.v(b=>Promise.all(["static/chunks/2tf991h37m-c2.js"].map(b=>a.l(b))).then(()=>b(15989)))}]);

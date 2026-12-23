@@ -13,11 +13,19 @@ npm run build      # static website in out/
 npm start          # serve out/ locally
 ```
 
-For GitHub Pages (served from a sub-folder), build with the folder name:
+## Publish to the live site
+
+GitHub Pages serves the `main` branch from the repo root
+(https://chiragaiml21.github.io/yugone-website/). The built site sits at the root next to the source.
+After a change:
 
 ```bash
-NEXT_PUBLIC_BASE_PATH=/yugone-website npm run build
+npm run pages      # builds with the /yugone-website path and copies out/ to the root
+git add -A && git commit -m "Update site" && git push
 ```
+
+The root files `index.html`, `404.html`, `_next/`, `_not-found/`, `404/`, `icon.svg`, `*.txt` and `.nojekyll`
+are build output: don't edit them by hand.
 
 ## Where things are
 
