@@ -599,7 +599,7 @@ section{padding:clamp(64px,9vh,108px) var(--pad)}
 .btn-solid{padding:14px 24px;font-size:15px}
 /* header: glass bar once scrolled */
 .nav{padding:16px var(--pad);transition:background .35s,border-color .35s,padding .35s}
-.nav.scrolled{mix-blend-mode:normal;color:var(--ink);background:color-mix(in srgb,var(--bg) 80%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
+.nav.scrolled{mix-blend-mode:normal;color:var(--ink);background:color-mix(in srgb,var(--bg) 80%,transparent);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .logo{font-size:20px}
 .theme{top:16px}.theme-btn{width:44px;height:44px}
 /* hero */
